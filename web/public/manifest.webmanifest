@@ -1,0 +1,11 @@
+{
+  "name": "Dustline Rally",
+  "short_name": "Dustline",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#11131a",
+  "theme_color": "#ff5a1f",
+  "description": "Rally 2D e 3D com campeonatos, carros e pistas em sete países.",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
