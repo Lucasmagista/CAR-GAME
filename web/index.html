@@ -89,6 +89,8 @@ button:focus-visible,.swatch:focus-visible{outline:3px solid var(--sun);outline-
 @media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
 .stages{display:flex;flex-direction:column;gap:10px}
 .stg{display:flex;gap:12px;padding:10px;align-items:center}
+.stg .stage-actions{display:flex;flex-direction:column;gap:6px;min-width:92px}
+.stg .stage-actions .btn{width:100%;box-sizing:border-box}
 .stg canvas{width:76px;height:76px;flex:none;background:rgba(0,0,0,.3);border-radius:3px}
 .stg .mid{flex:1;min-width:0}
 .stg .ss{color:var(--hot)}
@@ -3103,17 +3105,25 @@ function defaultSave() {
   };
 }
 const Save = {
-  d: defaultSave(), ok: true, cloud: null,
+  d: defaultSave(), ok: true, recovered: false, cloud: null,
   load() {
+    this.recovered = false;
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) { this.merge(JSON.parse(raw)); return; }
+      if (raw && this.merge(JSON.parse(raw))) return;
+    } catch (e) { /* try the backup */ }
+    try {
+      const raw = localStorage.getItem(BACKUP_KEY);
+      if (raw && this.merge(JSON.parse(raw))) {
+        this.recovered = true;
+        localStorage.setItem(SAVE_KEY, JSON.stringify(this.d));
+      }
     } catch (e) { this.ok = false; }
-    try { const raw = localStorage.getItem(BACKUP_KEY); if (raw) this.merge(JSON.parse(raw)); }
-    catch (e) { this.ok = false; }
   },
   merge(o) {
-    if (!o || o.v !== 1 || typeof o !== 'object') return;
+    if (!o || o.v !== 1 || typeof o !== 'object' || Array.isArray(o) ||
+      !Number.isFinite(o.credits) || !o.owned || typeof o.owned !== 'object' || Array.isArray(o.owned) ||
+      typeof o.car !== 'string' || !o.best || typeof o.best !== 'object' || Array.isArray(o.best)) return false;
     const d = defaultSave(), obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
     const num = (x, fallback, lo, hi) => Number.isFinite(x) ? clamp(x, lo, hi) : fallback;
     d.credits = num(o.credits, 0, 0, 1000000000);
@@ -3153,6 +3163,7 @@ const Save = {
       d.open = open; d.best = {}; d.scoreV = 3;
       try { for (const s of STAGES) localStorage.removeItem(GHOST_KEY + s.id); localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { /* ignore */ }
     }
+    return true;
   },
   store() {
     this.d.stamp = Date.now();
@@ -3184,8 +3195,7 @@ const Save = {
       const snap = await ref.get();
       c.on = true; this.cloud = c;
       const o = snap.exists ? snap.data() : null;
-      if (o && o.v === 1 && (o.stamp || 0) > (this.d.stamp || 0)) {
-        this.merge(JSON.parse(JSON.stringify(o)));
+      if (o && o.v === 1 && (o.stamp || 0) > (this.d.stamp || 0) && this.merge(JSON.parse(JSON.stringify(o)))) {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.d)); } catch (e) { /* local copy is optional here */ }
         if (onPull) onPull();
       } else if (this.d.stamp) c.push();
@@ -3297,7 +3307,7 @@ function bankRun(run) {
   add('Stage finished', 150);
   if (run.hits === 0 && run.resets === 0) add('Clean run', 100);
   const paid = d.paidMedal[stage.id] || 0;
-  if (out.medal > paid) { add(MEDAL_NAMES[out.medal] + ' medal', MEDAL_PAY[out.medal] - MEDAL_PAY[paid]); d.paidMedal[stage.id] = out.medal; }
+  if (out.medal > paid) { add('Medalha de ' + MEDAL_NAMES[out.medal].toLowerCase(), MEDAL_PAY[out.medal] - MEDAL_PAY[paid]); d.paidMedal[stage.id] = out.medal; }
   const nextWasOpen = unlocked(stage.ci + 1);
   if (out.newBest) {
     d.best[stage.id] = { t, splits: run.splitT.slice(), medal: Math.max(out.medal, prev ? prev.medal : 0), car: run.car.spec.id };
@@ -3321,6 +3331,17 @@ function bankRun(run) {
   out.seasonResult = seasonResult;
   out.seasonNext = seasonResult ? seasonNext() : null;
   return out;
+}
+
+// Training uses the full stage simulation but never updates career progress.
+function settleRun(run) {
+  if (run.mode !== 'practice') return bankRun(run);
+  const saved = Save.d.best[run.W.stage.id];
+  return {
+    practice: true, t: run.finishT, penalty: run.penalty,
+    hits: run.hits, resets: run.resets,
+    best: saved ? saved.t : null,
+  };
 }
 
 // Tradução da interface. IDs de jogo e chaves de salvamento permanecem estáveis.
@@ -3424,8 +3445,6 @@ const PT_UI = Object.entries({
   'Prize money':'Premiação',
   'Stage finished':'Etapa concluída',
   'Clean run':'Corrida limpa',
-  'Stage finished':'Etapa concluída',
-  'Clean run':'Corrida limpa',
   'No medal':'Sem medalha',
   'bronze is ':'bronze em ',
   'First time set':'Primeiro tempo registrado',
@@ -3523,10 +3542,13 @@ const PT_UI = Object.entries({
   'Sandstorm':'Tempestade de areia'
 }).sort((a,b) => b[0].length - a[0].length);
 function ptBR(value) {
-  let out = String(value);
-  for (const [en, pt] of PT_UI) {
-    if (en.length <= 5 && en.trim() === en) { if (out.trim() === en) out = out.replace(en, pt); }
-    else out = out.split(en).join(pt);
+  const source = String(value);
+  let out = '', i = 0;
+  while (i < source.length) {
+    const match = PT_UI.find(([en]) => source.startsWith(en, i) &&
+      (en.length > 5 || en.trim() !== en || source.trim() === en));
+    if (match) { out += match[1]; i += match[0].length; }
+    else out += source[i++];
   }
   return out;
 }
@@ -3651,10 +3673,10 @@ const UI = (() => {
       let h = '<section class="screen">' + bar(c.rally, 'rallies') + '<div class="scroll"><div class="wrap"><div class="plate rhead"><div class="band">' + flagBand(c.id) + '</div><div class="in"><div><b>' + c.name + '</b><p>' + c.blurb + '</p></div><span class="tag">' + SURFS[SURF[c.surf]].name + '</span></div></div><div class="cols"><div class="stages">';
       c.stages.forEach((s, si) => {
         const m = miniOf(s), mt = medalTimes(s), bs = b[s.id];
-        h += '<div class="panel stg"><canvas width="152" height="152" data-mini="' + s.id + '"></canvas><div class="mid"><span class="pix ss">SS' + (si + 1) + ' · ' + kmOf(m.len).toFixed(1) + ' km</span><b>' + s.name + '</b><div class="meta">' + TOD_NAME[s.tod] + ' · ' + WX_NAME[s.weather] + ' · ' + s.blurb + '</div>' +
+        h += '<div class="panel stg"><canvas width="152" height="152" data-mini="' + s.id + '"></canvas><div class="mid"><span class="pix ss">SS' + (si + 1) + ' · ' + kmOf(m.len).toFixed(1).replace('.', ',') + ' km</span><b>' + s.name + '</b><div class="meta">' + TOD_NAME[s.tod] + ' · ' + WX_NAME[s.weather] + ' · ' + s.blurb + '</div>' +
           '<div class="best num">' + (bs ? medalDot(bs.medal) + fmtTime(bs.t) : '<span style="color:var(--mute)">Not driven</span>') + '</div>' +
           '<div class="tg num"><span>' + medalDot(3) + ' ' + fmtTime(mt[2]) + '</span><span>' + medalDot(2) + ' ' + fmtTime(mt[1]) + '</span><span>' + medalDot(1) + ' ' + fmtTime(mt[0]) + '</span></div></div>' +
-          '<button class="btn go sm" data-a="drive" data-v="' + s.id + '">Drive</button></div>';
+          '<div class="stage-actions"><button class="btn go sm" data-a="drive" data-v="' + s.id + '">Correr</button><button class="btn sm" data-a="practice" data-v="' + s.id + '">Treinar</button></div></div>';
       });
       h += '</div><div style="display:flex;flex-direction:column;gap:10px"><button class="panel carpick" data-a="garage" data-v="rally"><canvas width="64" height="48" id="pickcar"></canvas><div style="text-align:left;flex:1"><b>' + car.name + '</b><span>Change car or paint</span></div>' + ICON_FWD.replace('<svg', '<svg width="18" height="18"') + '</button>' +
         '<div class="panel side"><h3>Classification' + (rb ? (rb.complete ? '' : ' after ' + rb.done + ' of 3 stages') : '') + '</h3>' + (rb ? boardRows(rb.rows, timeCells) : '<p class="note">Seven rivals are waiting. Drive a stage to get on the board.</p>') +
@@ -3696,7 +3718,9 @@ const UI = (() => {
       return '<section class="screen"><div class="panel dlg"><h2>How to drive</h2>' +
         (touchMode ? '<div class="keys"><kbd>Left pad</kbd><span>Steer. Slide your thumb between the two arrows</span><kbd>Brake</kbd><span>Slow down. Hold when stopped to reverse</span><kbd>Handbrake</kbd><span>Kick the tail out for hairpins</span>' + (auto ? '<kbd>Gas</kbd><span>The car accelerates by itself. Change this in Settings</span>' : '<kbd>Gas</kbd><span>Accelerate</span>') + '</div>'
           : '<div class="keys"><kbd>Arrows / WASD</kbd><span>Steer, accelerate, brake and reverse</span><kbd>Space</kbd><span>Handbrake, for hairpins</span><kbd>R</kbd><span>Put the car back on the road</span><kbd>C</kbd><span>Switch camera</span><kbd>Esc</kbd><span>Pause</span></div><p>A gamepad works too.</p>') +
-        '<p>The cards at the top are pace notes. The number is how tight the corner is: 1 is a hairpin, 6 is nearly straight.</p><button class="btn go" data-a="go" data-v="' + stageId + '">Go</button></div></section>';
+        '<p>The cards at the top are pace notes. The number is how tight the corner is: 1 is a hairpin, 6 is nearly straight.</p>' +
+        (raceMode === 'practice' ? '<p>Treino: tempo e fantasma ativos, sem alterar recordes, medalhas ou créditos.</p>' : '') +
+        '<button class="btn go" data-a="go" data-v="' + stageId + '">Go</button></div></section>';
     },
     pause() {
       const st = G.W.stage;
@@ -3704,7 +3728,11 @@ const UI = (() => {
     },
     results(o) {
       const st = G.W.stage, c = st.country, mt = medalTimes(st);
-      const medalChip = o.medal ? '<span class="chip ' + ['', 'bronze', 'silver', 'gold'][o.medal] + '">' + MEDAL_NAMES[o.medal] + ' medal</span>' : '<span class="chip">No medal · bronze is ' + fmtTime(mt[0]) + '</span>';
+      if (o.practice) return '<section class="screen">' + bar('Treino concluído', 'rally') +
+        '<div class="scroll"><div class="wrap"><div class="plate rtime"><span class="pix">SS' + (st.si + 1) + ' · ' + st.name + ' · ' + c.name + '</span><div class="big">' + fmtTime(o.t) + '</div></div>' +
+        '<div class="panel side"><h3>Resumo do treino</h3><p>Melhor tempo salvo: ' + (o.best == null ? 'nenhum' : fmtTime(o.best)) + '</p><p>Penalidades: ' + o.penalty + ' s · Reposicionamentos: ' + o.resets + ' · Colisões: ' + o.hits + '</p><p>O treino não altera recordes, medalhas, temporada ou créditos.</p></div>' +
+        '<div class="acts"><button class="btn go" data-a="practice" data-v="' + st.id + '">Treinar novamente</button><button class="btn" data-a="rally" data-v="' + st.ci + '">Voltar ao rali</button></div></div></div></section>';
+      const medalChip = o.medal ? '<span class="chip ' + ['', 'bronze', 'silver', 'gold'][o.medal] + '">' + 'Medalha de ' + MEDAL_NAMES[o.medal].toLowerCase() + '</span>' : '<span class="chip">No medal · bronze is ' + fmtTime(mt[0]) + '</span>';
       const delta = o.prev == null ? '<span class="chip good">First time set</span>' : o.newBest ? '<span class="chip good">New best ' + fmtDelta(o.t - o.prev) + '</span>' : '<span class="chip bad">' + fmtDelta(o.t - o.prev) + ' off your best</span>';
       let news = '';
       if (o.rallyJust) news += '<div class="news">' + c.rally + ' classified: P' + o.rallyPos + ' of 8.' + (o.unlockedNext ? ' ' + COUNTRIES[st.ci + 1].name + ' is now open.' : (o.rallyPos > UNLOCK_POS && st.ci + 1 < COUNTRIES.length ? ' You need top ' + UNLOCK_POS + ' to open ' + COUNTRIES[st.ci + 1].name + '.' : '')) + '</div>';
@@ -3746,6 +3774,7 @@ const UI = (() => {
       case 'seasonStart': if (startNewSeason()) show('season'); break;
       case 'seasonDrive': { const st = seasonNext(); if (Save.d.season.active && st) { Audio2.click(); raceMode = 'season'; if (!Save.d.seen.help) show('help', st.id); else startStage(st.id, 'season'); } } break;
       case 'rally': Audio2.click(); show('rally', v != null && v !== '' && !isNaN(+v) ? +v : curCountry); break;
+      case 'practice': raceMode = 'practice'; Audio2.click(); if (!Save.d.seen.help) show('help', v); else startStage(v, 'practice'); break;
       case 'locked': Audio2.deny(); toast('Finish top ' + UNLOCK_POS + ' in ' + COUNTRIES[+v - 1].name); break;
       case 'garage': Audio2.click(); show('garage', v || 'title'); break;
       case 'gprev': Audio2.click(); garageIdx = (garageIdx + CARS.length - 1) % CARS.length; show('garage'); break;
@@ -3893,7 +3922,7 @@ const UI = (() => {
     else { e.textContent = 'Parcial ' + (i + 1); e.className = 'neu'; }
     e.hidden = false; deltaT = 3.2;
   };
-  U.finish = (run) => { if (G.attract) return; results = bankRun(run); $('h-notes').innerHTML = ''; noteKey = ''; toast('Finish'); Audio2.call([results.medal === 3 ? 'done_gold' : results.newBest && results.prev != null ? 'done_best' : results.medal === 2 ? 'done_silver' : results.medal === 1 ? 'done_bronze' : 'done_ok']); };
+  U.finish = (run) => { if (G.attract) return; results = settleRun(run); $('h-notes').innerHTML = ''; noteKey = ''; toast('Finish'); Audio2.call([results.practice ? 'done_ok' : results.medal === 3 ? 'done_gold' : results.newBest && results.prev != null ? 'done_best' : results.medal === 2 ? 'done_silver' : results.medal === 1 ? 'done_bronze' : 'done_ok']); };
   function toast(t) { const e = $('toast'); e.textContent = ptBR(t); e.classList.add('on'); toastT = 1.8; }
   U.toast = toast;
   U.haptic = (ms) => { if (set().vib && touchMode && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) { /* no haptics */ } } };
@@ -3968,6 +3997,7 @@ const UI = (() => {
     bindInput();
     applySettings();
     show('title');
+    if (Save.recovered) toast('Progresso recuperado do backup');
     Save.initCloud(() => { applySettings(); if (screen === 'title') show('title'); else toast('Progress loaded from your account'); });
     const ns = nextStage();
     loadStage(ns.id, 'kestrel', 0, { attract: true, quiet: true }).then(() => { G.W.bakedAll = true; });

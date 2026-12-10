@@ -1,10 +1,10 @@
 {
   "name": "dustline-rally-desktop",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "main": "main.cjs",
   "scripts": {
-    "build": "npm --prefix ../web run build && electron-builder --win portable --config.compression=store",
+    "build": "npm --prefix ../web run build && electron-builder --win portable --config.compression=store && node ../tools/test-ptbr.cjs && node ../tools/test-desktop.cjs && node ../tools/test-gameplay.cjs && node ../tools/test-3d.cjs",
     "start": "electron ."
   },
   "devDependencies": {

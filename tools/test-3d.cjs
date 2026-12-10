@@ -1,0 +1,14 @@
+process.chdir(require('node:path').resolve(__dirname, '..'));
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('web/hybrid3d.js','utf8');
+const context={};
+vm.runInNewContext(source.slice(source.indexOf('function portalRanges(t) {'),source.indexOf('function nearPortal(run)'))+';globalThis.portal=portalRanges;',context);
+const track={startI:100,finishI:1000,splits:[350,700],marks:[{t:'bridge',i:500},{t:'ford',i:850}],zones:[{t:'village',i0:200,i1:260}]};
+const ranges=context.portal(track);
+for(const index of [100,350,500,700,850,1000]) assert(ranges.some(([a,b])=>index>=a&&index<=b),`No 3D portal at ${index}`);
+assert(!ranges.some(([a,b])=>600>=a&&600<=b),'Unmarked road should remain in 2D on auto');
+assert(source.includes('addGate(t.startI, 0)'));
+assert(source.includes('addGate(t.finishI, 2)'));
+const model={};vm.runInNewContext(source.slice(source.indexOf('const modelPaths = {'),source.indexOf('const car = new THREE.Group()'))+';globalThis.paths=modelPaths;',model);
+for(const path of Object.values(model.paths))assert(fs.existsSync(`web/public/assets/kenney/${path}.glb`),`Model missing: ${path}`);
+console.log(`3D transitions: ${ranges.length} ranges; models: ${Object.keys(model.paths).length} mapped and present`);

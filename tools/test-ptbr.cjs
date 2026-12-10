@@ -1,27 +1,61 @@
-const fs=require('fs'),vm=require('vm');
-const src=fs.readFileSync('Dustline Rally (Copy).html','utf8');
-const web=fs.readFileSync('web/index.html','utf8');
-const packed=fs.readFileSync('release/win-unpacked/resources/game/index.html','utf8');
-const dist=fs.readFileSync('web/dist/index.html','utf8');
-const a=src.indexOf('const PT_UI = '), b=src.indexOf('// ==== 70_ui.js ====');
-const ctx={};vm.runInNewContext(src.slice(a,b)+';globalThis.translate=ptBR;',ctx);
-const cases={
- 'Start rally':'Iniciar rali',
- 'Settings':'Configurações',
- 'Seven countries, twenty-one stages, six cars. Every tree, house and car is a stack of flat pixel slices.':'Sete países, 21 etapas e seis carros. Árvores, casas e carros são feitos de camadas de pixels.',
- 'Next: prata at 1:23':'Próxima: prata em 1:23',
- 'Car reset +3s':'Carro recolocado: +3 s',
- 'Stage finished':'Etapa concluída',
- 'Clean run':'Corrida limpa',
- 'Rallies':'Ralis',
- 'Co-driver voice':'Voz do navegador'
+process.chdir(require('node:path').resolve(__dirname, '..'));
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync('Dustline Rally (Copy).html', 'utf8');
+const web = fs.readFileSync('web/index.html', 'utf8');
+const inline = web.match(/<script>([\s\S]*?)<\/script>/);
+assert(inline, 'Inline game script missing');
+new vm.Script(inline[1], { filename: 'web/index.html' });
+const start = source.indexOf('const PT_UI = '), end = source.indexOf('// ==== 70_ui.js ====');
+assert(start > 0 && end > start);
+const locale = {};
+vm.runInNewContext(source.slice(start, end) + ';globalThis.translate=ptBR;', locale);
+const samples = {
+  'Start rally': 'Iniciar rali',
+  'Settings': 'Configurações',
+  'Co-driver voice': 'Voz do copiloto',
+  'Finish top 5 in Finlândia': 'Termine entre os 5 em Finlândia',
+  'Painting the ground': 'Preparando o terreno',
+  'Stage finished': 'Etapa concluída',
+  'Clean run': 'Corrida limpa',
+  'Car reset +3s': 'Carro recolocado: +3 s',
+  'Next: prata at 1:23,45': 'Próxima: prata em 1:23,45',
+  'P2 of 8': 'P2 de 8',
+  'Seven rallies · twenty-one stages': 'Sete ralis · 21 etapas',
+  'No medal · bronze is 1:23,45': 'Sem medalha · bronze em 1:23,45',
+  'Previous seasons': 'Temporadas anteriores',
+  'Top speed': 'Velocidade máxima',
+  'How to drive': 'Como dirigir'
 };
-for(const [a,b] of Object.entries(cases))if(ctx.translate(a)!==b)throw new Error(`${a}: ${ctx.translate(a)} != ${b}`);
-const v0=src.indexOf('const PT_CALLS = '),v1=src.indexOf('// ==== 61_voice.js ====');const voice={};vm.runInNewContext(src.slice(v0,v1)+';globalThis.keys=Object.keys(PT_CALLS);',voice);
-const clipKeys=[...src.matchAll(/"(l[1-6]l?|r[1-6]l?|lhp|lsq|rhp|rsq|into|crest|bridge|water|finish|wrong|split_up|split_down|done_gold|done_silver|done_bronze|done_ok|done_best|ready)":\[/g)].map(x=>x[1]);
-const missing=[...new Set(clipKeys)].filter(x=>!voice.keys.includes(x));if(missing.length)throw new Error('Voice keys missing: '+missing);
-if(dist!==packed)throw new Error('Web and PC content differ');
-if(!web.includes('window.Hybrid3D.update(G, dt)'))throw new Error('3D hook missing');
-if(!fs.existsSync('release/Dustline Rally 0.5.0.exe'))throw new Error('EXE missing');
-if(!fs.readFileSync('web/dist/sw.js','utf8').includes('dustline-0.5.0'))throw new Error('Offline version wrong');
-console.log(`PT-BR samples: ${Object.keys(cases).length}; voice keys: ${voice.keys.length}; web/PC parity OK; offline version OK`);
+for (const [input, expected] of Object.entries(samples))
+  assert.equal(locale.translate(input), expected, input);
+assert(source.includes("return m + ':' + (s < 10 ? '0' : '') + s.toFixed(2).replace('.', ',')"));
+assert(source.includes("id: 'fi', name: 'Finlândia', rally: 'Rali dos Lagos'"));
+assert(!source.includes('VOICE_PACK'));
+const voice = {};
+vm.runInNewContext(source.slice(source.indexOf('const PT_CALLS = '), source.indexOf('// ==== 65_career.js ====')) + ';globalThis.calls=PT_CALLS;', voice);
+const required = ['lhp','lsq','rhp','rsq','into','crest','bridge','water','finish','wrong','split_up','split_down','done_gold','done_silver','done_bronze','done_ok','done_best','ready'];
+for (const side of ['l', 'r']) for (let n=1; n<=6; n++) required.push(side+n,side+n+'l');
+for (const key of required) assert(voice.calls[key], `Missing PT-BR voice call: ${key}`);
+assert(web.includes('window.Hybrid3D.update(G, dt)'));
+assert(web.includes('src="./hybrid3d.js"'));
+const webRoot = 'web/dist', pcRoot = 'release/win-unpacked/resources/game';
+function walk(root, dir = root) {
+  return fs.readdirSync(dir, {withFileTypes:true}).flatMap(entry => {
+    const full = path.join(dir,entry.name);
+    return entry.isDirectory() ? walk(root,full) : [path.relative(root,full).replaceAll('\\','/')];
+  }).sort();
+}
+const files = walk(webRoot);
+assert.deepEqual(files, walk(pcRoot));
+for (const file of files) {
+  const hash = root => crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
+  assert.equal(hash(webRoot),hash(pcRoot),file);
+}
+assert.equal(fs.readdirSync('web/dist/assets/kenney',{recursive:true}).filter(x => x.endsWith('.glb')).length,19);
+assert(fs.readFileSync('web/dist/sw.js','utf8').includes('dustline-0.7.0'));
+assert(fs.existsSync('release/Dustline Rally 0.7.0.exe'));
+console.log(`PT-BR: ${Object.keys(samples).length} frases e ${required.length} chamadas de voz; web e PC: ${files.length} arquivos idênticos`);

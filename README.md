@@ -1,27 +1,32 @@
-# Dustline Rally: navegador e Windows
+# Dustline Rally — navegador e Windows
 
-## Jogo
+## Base compartilhada
 
-O mesmo jogo atende ao navegador e ao Windows. A fonte principal e `Dustline Rally (Copy).html`; `web/index.html` e gerado por `python tools/sync-web.py`, que adiciona a visualizacao 3D e os metadados web. Toda alteracao de jogabilidade, interface ou traducao deve ser feita na fonte principal, sincronizada e empacotada nas duas plataformas.
+A jogabilidade e a interface têm uma única fonte: [Dustline Rally (Copy).html](<Dustline Rally (Copy).html>). O build executa `tools/sync-web.mjs` automaticamente e gera `web/index.html` com o módulo 3D e os metadados da versão web. O aplicativo Windows abre os mesmos arquivos de `web/dist` por um protocolo local seguro. Na primeira execução, ele tenta migrar o progresso salvo pela versão anterior em `file://`.
 
-A interface, o tutorial, as descricoes, os resultados, o HUD e as notas do navegador estao em portugues brasileiro. A narracao usa a sintese de voz PT-BR do sistema quando disponivel. Os identificadores internos e os dados de salvamento permanecem compativeis com o progresso anterior.
+Todos os textos visíveis do jogo, tutorial, resultados, HUD e conteúdo das provas usam PT-BR. O copiloto usa a voz PT-BR do sistema quando disponível. Os identificadores internos e o formato do save foram preservados.
 
-O modo 3D usa a mesma simulacao do jogo 2D e aparece automaticamente perto de pontes, travessias e vilas. Em Configuracoes, a visao pode ser desligada, automatica ou permanente. Os modelos GLB de carros e cenario tem origem e licencas registradas em `assets/ASSETS.md`.
+Cada etapa oferece **Correr** e **Treinar**. O treino usa o mesmo cronômetro, percurso e fantasma, mas não altera recordes, medalhas, créditos ou a temporada. Se o save principal estiver inválido, o jogo tenta recuperar o último backup válido.
 
-## Gerar as duas versoes
+O modo 3D usa a mesma simulação da visão 2D e pode ser desligado, automático ou permanente. A alternância automática inclui largada, parciais, chegada, pontes e vilarejos; a cena 3D mostra pórticos nesses pontos. Origem e licenças dos modelos estão em [assets/ASSETS.md](assets/ASSETS.md).
+
+## Gerar web e PC
 
 ```powershell
 cd 'H:\CAR GAME'
-python tools/sync-web.py
 npm run build --prefix desktop
 ```
 
-O comando gera `web/dist/` para publicacao estatica e `release/Dustline Rally 0.5.0.exe` para Windows. A pasta `release/win-unpacked/` tambem contem a versao Windows sem instalador. O HTML original esta em `Dustline Rally (Copy).original.html`.
+O comando gera `web/dist/` e `release/Dustline Rally 0.7.0.exe`. A pasta `release/win-unpacked/` contém a versão Windows sem instalador. O original anterior às alterações está em `Dustline Rally (Copy).original.html`.
 
-## Desenvolvimento
+Para desenvolver somente a interface web, use `npm run dev --prefix web`; esse comando também sincroniza a fonte antes de iniciar o Vite.
 
-`npm run dev --prefix web` inicia a versao web para desenvolvimento. A versao Windows usa Electron e carrega os arquivos de `web/dist/`. O site usa caminhos relativos e inclui cache offline via service worker.
+## GitHub Pages
 
-## Validacao
+O Pages precisa publicar o `index.html` da pasta compilada `web/dist/`. A configuração `main / (root)` encontra o README do repositório e não publica o jogo. O workflow [pages.yml](.github/workflows/pages.yml) instala as dependências, compila a versão web e envia apenas `web/dist/` ao Pages. Em **Settings → Pages → Build and deployment → Source**, selecione **GitHub Actions**. A URL do repositório é `https://lucasmagista.github.io/CAR-GAME/`.
 
-Sintaxe JavaScript, compilacao Vite, cache offline, recursos GLB e empacotamento Windows sao verificados no build. A abertura automatizada do jogo local foi bloqueada pela politica do navegador deste ambiente; visual, controles, voz e desempenho ainda precisam de verificacao manual nas duas plataformas.
+## Validação
+
+O build verifica a sintaxe, as mensagens PT-BR, as 42 chamadas do copiloto, a recuperação de saves, a separação do treino, as transições 3D, a migração de saves do PC, o limite de acesso do protocolo local e a igualdade SHA-256 dos arquivos de jogo nas duas versões. Os 19 modelos GLB e o cache offline também são conferidos.
+
+A política de navegador deste ambiente bloqueia o teste automatizado do jogo local. Pilotagem, voz e desempenho visual ainda exigem verificação manual no navegador e no EXE.

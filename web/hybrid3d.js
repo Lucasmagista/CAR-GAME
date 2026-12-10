@@ -65,7 +65,8 @@ function buildCar(spec, paint) {
   carId = spec.id;
 }
 function portalRanges(t) {
-  const ranges = [];
+  const ranges = [[t.startI - 50, t.startI + 100], [t.finishI - 100, t.finishI + 30]];
+  for (const split of t.splits) ranges.push([split - 60, split + 60]);
   for (const m of t.marks) if (['bridge','gorge','ford'].includes(m.t)) ranges.push([m.i-70,m.i+70]);
   for (const z of t.zones) if (z.t === 'village') ranges.push([z.i0-45,z.i1+45]);
   return ranges;
@@ -128,6 +129,29 @@ function buildScenery(W, centerFi) {
     bridge.rotation.y = -t.a[mark.i] - Math.PI / 2;
     scenery.add(bridge);
   }
+  const gatePost = new THREE.BoxGeometry(1.8, 14, 1.8);
+  const gateTop = new THREE.BoxGeometry(1, 2.2, 1.4);
+  const gateColors = [new THREE.MeshLambertMaterial({ color: 0x46d98a }), new THREE.MeshLambertMaterial({ color: 0xffd23f }), new THREE.MeshLambertMaterial({ color: 0xff5a1f })];
+  scenery.userData.disposables.push(gatePost, gateTop, ...gateColors);
+  const addGate = (index, kind) => {
+    if (index < local[0] || index > local[1]) return;
+    const gate = new THREE.Group(), material = gateColors[kind], width = t.w[index] + 3;
+    gate.position.set(t.x[index], 0, t.y[index]);
+    gate.rotation.y = -t.a[index] - Math.PI / 2;
+    for (const side of [-1, 1]) {
+      const post = new THREE.Mesh(gatePost, material);
+      post.position.set(side * width, 7, 0);
+      gate.add(post);
+    }
+    const bar = new THREE.Mesh(gateTop, material);
+    bar.scale.x = width * 2 + 1.8;
+    bar.position.y = 14;
+    gate.add(bar);
+    scenery.add(gate);
+  };
+  addGate(t.startI, 0);
+  for (const split of t.splits) addGate(split, 1);
+  addGate(t.finishI, 2);
 }
 function buildWorldView(W) {
   if (road) { scene.remove(road); road.geometry.dispose(); }
