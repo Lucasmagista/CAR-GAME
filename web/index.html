@@ -137,6 +137,7 @@ table.board .fl{display:inline-flex;width:16px;height:11px;margin-right:7px;vert
 .seg{display:flex;border:2px solid var(--line);border-radius:4px;overflow:hidden;flex:none}
 .seg button{padding:8px 12px;font-weight:700;font-size:14px;min-height:40px;min-width:48px}
 .seg button.on{background:var(--paper);color:#15171c}
+.opt.view-mode{align-items:flex-start;flex-wrap:wrap}.opt.view-mode .seg{flex-wrap:wrap}.opt.view-mode .seg button{white-space:normal;line-height:1.15}
 input[type=range]{width:150px;accent-color:var(--hot);height:32px}
 
 /* results */
@@ -195,6 +196,7 @@ input[type=range]{width:150px;accent-color:var(--hot);height:32px}
 #h-count.pop{animation:pop .5s ease-out}
 @keyframes pop{0%{transform:scale(1.5);opacity:.2}40%{opacity:1}100%{transform:scale(1)}}
 #h-wrong{position:absolute;left:50%;top:34%;transform:translateX(-50%);background:var(--bad);color:#2a0606;font-family:var(--disp);font-weight:900;font-size:34px;padding:4px 16px;border-radius:3px;text-transform:uppercase;white-space:nowrap}
+#h-view-warning{position:absolute;left:50%;top:24%;transform:translateX(-50%);z-index:20;max-width:min(90vw,490px);padding:12px 20px;border:2px solid var(--hot);border-radius:5px;background:#111b22ed;color:var(--paper);font-weight:800;font-size:18px;text-align:center;box-shadow:0 8px 30px #0009;pointer-events:none}
 #h-surf{position:absolute;left:var(--gl);bottom:calc(var(--sb) + 14px);color:var(--paper);background:rgba(13,15,21,.6);padding:4px 7px;border-radius:3px}
 #toast{position:absolute;left:50%;top:44%;transform:translateX(-50%);background:var(--paper);color:#15171c;font-family:var(--disp);font-weight:900;font-size:30px;padding:5px 16px 6px;border-radius:3px;text-transform:uppercase;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s}
 #toast.on{opacity:1}
@@ -230,6 +232,7 @@ input[type=range]{width:150px;accent-color:var(--hot);height:32px}
     <div id="h-notes"></div>
     <div id="h-count" hidden></div>
     <div id="h-wrong" hidden>Sentido contrário</div>
+    <div id="h-view-warning" role="status" aria-live="polite" hidden></div>
     <div id="h-surf" class="pix" hidden></div>
     <div id="touch" hidden>
       <button class="tb" id="t-left" aria-label="Virar à esquerda"><svg viewBox="0 0 24 24"><path d="M15 4 6 12l9 8z" fill="currentColor"/></svg></button>
@@ -3100,7 +3103,7 @@ const UNLOCK_POS = 5;
 function defaultSave() {
   return {
     v: 1, credits: 0, owned: { pikku: 1 }, car: 'pikku', paint: {}, best: {}, paidMedal: {}, paidRally: {}, seen: {}, scoreV: 3, open: 0,
-    set: { vol: 0.8, music: 1, voice: 1, notes: 1, cam: 'fixed', camV: 2, auto: null, vib: 1, gfx: 1, mph: 0, ghost: 1, steer: 'buttons', assist: 1, hybrid: 1 },
+    set: { vol: 0.8, music: 1, voice: 1, notes: 1, cam: 'fixed', camV: 2, auto: null, vib: 1, gfx: 1, mph: 0, ghost: 1, steer: 'buttons', assist: 1, hybrid: 0 },
     stats: { runs: 0, dist: 0, air: 0, hits: 0, time: 0 }, season: { active: false, cursor: 0, results: {} }, seasonHistory: [], stamp: 0,
   };
 }
@@ -3708,7 +3711,7 @@ const UI = (() => {
         '<div class="panel opt"><div><b>Speed in</b></div>' + seg('mph', [[0, 'km/h'], [1, 'mph']]) + '</div>' +
         '<div class="panel opt"><div><b>Vibration</b><span>On phones that support it</span></div>' + seg('vib', [[1, 'On'], [0, 'Off']]) + '</div>' +
         '<div class="panel opt"><div><b>Shadows</b><span>Turn off if the game runs slowly</span></div>' + seg('gfx', [[1, 'On'], [0, 'Off']]) + '</div>' +
-        '<div class="panel opt"><div><b>3D locations</b><span>Switch to a 3D view near bridges, crossings and villages</span></div>' + seg('hybrid', [[1, 'Auto'], [2, 'Always'], [0, 'Off']]) + '</div>' +
+        '<div class="panel opt view-mode"><div><b>Modo de visualização</b><span>No automático, o jogo avisa antes de alternar em trechos especiais.</span></div>' + seg('hybrid', [[0, 'Somente 2D'], [1, 'Auto com aviso'], [2, 'Somente 3D']]) + '</div>' +
         '<div class="panel opt"><div><b>Full screen</b></div><button class="btn sm" data-a="full">Toggle</button></div>' +
         (settingsFrom === 'pause' ? '' : '<div class="panel opt"><div><b>Erase progress</b><span>' + (confirmReset ? 'This deletes every time, medal, car and credit.' : 'Start the championship again from nothing') + '</span></div>' + (confirmReset ? '<button class="btn sm" data-a="noerase">Keep</button><button class="btn sm" style="background:var(--bad);border-color:var(--bad);color:#2a0606" data-a="erase">Erase</button>' : '<button class="btn sm" data-a="askerase">Erase</button>') + '</div>') +
         '<p class="note" style="padding:6px 14px">Progress saves in this browser after every stage' + (Save.cloud && Save.cloud.on ? ', and to your Claude account so other devices can pick it up.' : '.') + '</p></div></div></section>';

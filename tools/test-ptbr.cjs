@@ -56,6 +56,7 @@ for (const file of files) {
   assert.equal(hash(webRoot),hash(pcRoot),file);
 }
 assert.equal(fs.readdirSync('web/dist/assets/kenney',{recursive:true}).filter(x => x.endsWith('.glb')).length,19);
-assert(fs.readFileSync('web/dist/sw.js','utf8').includes('dustline-0.7.0'));
-assert(fs.existsSync('release/Dustline Rally 0.7.0.exe'));
+assert(fs.existsSync('web/dist/assets/quaternius/sports-car.glb'));
+assert(fs.readFileSync('web/dist/sw.js','utf8').includes('dustline-0.8.0'));
+assert(fs.existsSync('release/Dustline Rally 0.8.0.exe'));
 console.log(`PT-BR: ${Object.keys(samples).length} frases e ${required.length} chamadas de voz; web e PC: ${files.length} arquivos idênticos`);
