@@ -1,0 +1,3 @@
+Decodificador Draco (Google, licença Apache 2.0), copiado de
+node_modules/three/examples/jsm/libs/draco/gltf/. Necessário para abrir
+assets/bmw/m4.glb no navegador e no EXE, sem internet.
