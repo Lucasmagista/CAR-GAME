@@ -1,0 +1,1 @@
+Antes de qualquer alteração, leia por inteiro o arquivo `AGENTS.md` na raiz deste projeto e siga as regras dele. Não remova nada que não foi pedido, não compile no GitHub Actions e não sobrescreva o 3D atual.
