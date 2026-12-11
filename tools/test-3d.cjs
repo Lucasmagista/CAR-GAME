@@ -1,44 +1,92 @@
 process.chdir(require('node:path').resolve(__dirname, '..'));
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('web/hybrid3d.js','utf8');
+const terrain=fs.readFileSync('web/terrain3d.js','utf8');
 const game=fs.readFileSync('Dustline Rally (Copy).html','utf8');
+
+// Pontos em que o modo automático troca para 3D
 const context={};
-vm.runInNewContext(source.slice(source.indexOf('function portalRanges(t) {'),source.indexOf('function nearPortal(run)'))+';globalThis.portal=portalRanges;',context);
+vm.runInNewContext(source.slice(source.indexOf('function portalRanges(t) {'),source.indexOf('function nearPortal('))+';globalThis.portal=portalRanges;',context);
 const track={startI:100,finishI:1000,splits:[350,700],marks:[{t:'bridge',i:500},{t:'ford',i:850}],zones:[{t:'village',i0:200,i1:260}]};
 const ranges=context.portal(track);
 for(const index of [100,350,500,700,850,1000]) assert(ranges.some(([a,b])=>index>=a&&index<=b),`No 3D portal at ${index}`);
 assert(!ranges.some(([a,b])=>600>=a&&600<=b),'Unmarked road should remain in 2D on auto');
-assert(source.includes('addGate(t.startI,gateMaterials[0])'));
-assert(source.includes('addGate(t.finishI,gateMaterials[2])'));
-const model={};vm.runInNewContext(source.slice(source.indexOf('const modelPaths = {'),source.indexOf('const car = new THREE.Group()'))+';globalThis.paths=modelPaths;',model);
-for(const path of Object.values(model.paths))assert(fs.existsSync(`web/public/assets/kenney/${path}.glb`),`Model missing: ${path}`);
-const sports='web/public/assets/quaternius/sports-car.glb';
-assert(fs.existsSync(sports));
-const glb=fs.readFileSync(sports);assert.equal(glb.toString('ascii',0,4),'glTF');
-const data=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
-const wheel=data.nodes.find(node=>node.name?.includes('FrontLeftWheel'));
-assert(wheel,'Sports car front wheel not found');
-const frontAccessor=data.meshes[wheel.mesh].primitives[0].attributes.POSITION;
-assert(data.accessors[frontAccessor].max[2]>0,'Sports car front does not face +Z');
-const kenney=fs.readFileSync('web/public/assets/kenney/cars/hatchback-sports.glb');
-const kenneyData=JSON.parse(kenney.toString('utf8',20,20+kenney.readUInt32LE(12)));
-assert(kenneyData.nodes.find(node=>node.name==='wheel-front-left').translation[2]>kenneyData.nodes.find(node=>node.name==='wheel-back-left').translation[2],'Kenney car front does not face +Z');
-assert(source.includes('detailed.rotation.y = Math.PI'),'Imported cars must face the road heading');
+
+assert(source.includes("add(t.startI, 'LARGADA'")&&source.includes("add(t.finishI, 'CHEGADA'"),'Start and finish gates');
 assert(game.includes('Somente 2D')&&game.includes('Auto com aviso')&&game.includes('Somente 3D'));
 assert(game.includes('hybrid: 0'),'New saves must default to a fixed 2D view');
-assert(source.includes('performance.now()-pendingAt>=1900'),'Automatic mode must delay switching for a warning');
+assert(source.includes('performance.now() - pendingAt >= 1900'),'Automatic mode must delay switching for a warning');
 assert(source.includes('Atenção: a câmera mudará para 3D'));
 assert(source.includes('Atenção: a câmera voltará para 2D'));
-assert(source.includes('visibleObjects(W,x,y,315)')&&source.includes('model.def.build(!!W.night)'));
-assert(source.includes('for(const rv of W.rivers)'));
+assert(terrain.includes('for (const rv of W.rivers)'),'Rivers must exist in 3D');
+assert(terrain.includes('lakeAt(W, x, z, q.ad)'),'Lakes must exist in 3D');
+// set() só existe dentro da interface; usá-lo na simulação travava a contagem.
+assert(!game.includes('if (set().assist)'),'Simulation must not call the UI-only set() helper');
+
+const textures=terrain.match(/const DETAIL = \[([^\]]*)\]/)[1].match(/[a-z0-9_]+/g);
+for(const id of textures)for(const kind of ['diff','normal'])assert(fs.existsSync(`web/public/assets/polyhaven/${id}_${kind}.jpg`),`Texture missing: ${id}_${kind}`);
+
+// BMW M4: o GLB é comprimido com Draco; sem o decodificador ele não abre.
+const bmw=fs.readFileSync('web/bmw3d.js','utf8');
+assert(bmw.includes('setDRACOLoader(draco)')&&bmw.includes("setDecoderPath('./draco/')"));
+for(const file of ['draco_wasm_wrapper.js','draco_decoder.wasm'])assert(fs.existsSync(`web/public/draco/${file}`),`Draco missing: ${file}`);
+assert(game.includes("name: 'BMW M4 Competition'"),'The owner keeps the BMW M4 name');
+assert(fs.readFileSync('.gitignore','utf8').includes('web/public/assets/bmw/'),'The BMW model must stay out of the public repository');
+// Textos já em português não podem ser remexidos pelo tradutor.
+const locale={};
+vm.runInNewContext(game.slice(game.indexOf('const PT_UI = '),game.indexOf('// ==== 70_ui.js ===='))+';globalThis.translate=ptBR;',locale);
+assert.equal(locale.translate(' medalhas, 0 de ouro'),' medalhas, 0 de ouro');
+assert.equal(locale.translate(' medals'),' medalhas');
+
+const cars={};
+vm.runInNewContext(game.slice(game.indexOf('const CARS = ['),game.indexOf('const CAR_BY_ID'))+';globalThis.list=CARS;',cars);
+
 (async()=>{
-  const {voxelGeometry,visibleObjects}=await import('../web/world3d.js');
+  // Canvas mínimo para as texturas de número, que no navegador são desenhadas.
+  globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{},set:()=>true})})};
+  const THREE=await import('../web/node_modules/three/build/three.module.js');
+  const {createCar,SHAPES}=await import('../web/cars3d.js');
+  for(const spec of cars.list){
+    const shape=SHAPES[spec.id];
+    assert(shape,`No 3D model for ${spec.id}`);
+    // O para-lama precisa caber sob a linha do capô, senão a roda parece solta.
+    if(!shape.buggy)for(const u of [(spec.wr+2.8)/spec.L,(spec.wf+2.5)/spec.L]){
+      const i=shape.top.findIndex(p=>p[0]>=u),a=shape.top[i-1],b=shape.top[i];
+      const height=a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]);
+      assert(height>=shape.wheel*2+0.5,`${spec.id}: wheel arch pokes above the body`);
+    }
+    for(const paint of spec.paints){
+      const car=createCar(spec,paint);
+      car.update({vf:40,steer:1,brk:1,roll:0,pitch:0},0.1,true);
+      car.group.updateMatrixWorld(true);
+      // Medida por vértice: a caixa aproximada cresce quando a roda gira.
+      const size=new THREE.Box3().setFromObject(car.group,true);
+      assert(Number.isFinite(size.min.x+size.max.z),`${spec.id}: invalid geometry`);
+      assert(size.min.y>-0.6&&size.min.y<0.6,`${spec.id}: wheels must rest on the ground`);
+      assert(size.max.z-size.min.z>size.max.x-size.min.x,`${spec.id}: car must be longer than wide`);
+      // A frente é -Z: as rodas que esterçam ficam desse lado.
+      const hubs=car.group.children[0].children.slice(1);
+      assert.equal(hubs.length,4,`${spec.id}: four wheels`);
+      for(const hub of hubs){
+        const at=hub.getWorldPosition(new THREE.Vector3()),steered=hub.children[0].rotation.y!==0;
+        assert.equal(steered,at.z<0,`${spec.id}: only front wheels steer`);
+      }
+      car.dispose();
+    }
+  }
+
+  const {voxelParts,familyOf}=await import('../web/scenery3d.js');
   const v={sx:1,sy:1,sz:1,get:(x,y,z)=>x===0&&y===0&&z===0?1:0,col:()=>0xff0000};
-  const geometry=voxelGeometry(v);
-  assert.equal(geometry.getAttribute('position').count,36,'A single voxel needs six exposed faces');
-  assert.equal(geometry.getAttribute('color').count,36);
-  geometry.dispose();
+  const [solid,lit]=voxelParts(v);
+  assert.equal(solid.getAttribute('position').count,36,'A single voxel needs six exposed faces');
+  assert.equal(solid.getAttribute('color').count,36);
+  assert.equal(lit,null);
+  solid.dispose();
+  assert.equal(familyOf('pine0'),'conifer');
+  assert.equal(familyOf('house_red'),'voxel');
+
+  const {visibleObjects}=await import('../web/world3d.js');
   const W={GC:96,gx0:0,gy0:0,ggw:2,ggh:1,gstart:Int32Array.from([0,2,2]),gitems:Int32Array.from([0,1]),ox:Float32Array.from([25,30]),oy:Float32Array.from([25,30]),om:Int16Array.from([0,0]),ofl:Uint8Array.from([0,16])};
   assert.deepEqual(visibleObjects(W,25,25,50),[0],'Removed 2D objects must also disappear in 3D');
-  console.log(`3D: ${ranges.length} transition ranges, ${Object.keys(model.paths).length+1} mapped GLBs, world objects, warning and orientation OK`);
+  console.log(`3D: ${ranges.length} transition ranges, ${cars.list.length} car models, ${textures.length} textures, world objects and warning OK`);
 })().catch(error=>{console.error(error);process.exitCode=1;});

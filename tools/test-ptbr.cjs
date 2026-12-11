@@ -55,8 +55,13 @@ for (const file of files) {
   const hash = root => crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
   assert.equal(hash(webRoot),hash(pcRoot),file);
 }
+assert.equal(fs.readdirSync('web/dist/assets/polyhaven').filter(x => x.endsWith('.jpg')).length,20);
 assert.equal(fs.readdirSync('web/dist/assets/kenney',{recursive:true}).filter(x => x.endsWith('.glb')).length,19);
 assert(fs.existsSync('web/dist/assets/quaternius/sports-car.glb'));
-assert(fs.readFileSync('web/dist/sw.js','utf8').includes('dustline-0.8.0'));
-assert(fs.existsSync('release/Dustline Rally 0.8.0.exe'));
+assert(fs.existsSync('web/dist/draco/draco_decoder.wasm'));
+// O BMW fica só neste PC; onde ele existe, precisa entrar na build.
+if (fs.existsSync('web/public/assets/bmw/m4.glb')) assert(fs.existsSync('web/dist/assets/bmw/m4.glb'));
+const { version } = require('../web/package.json');
+assert(fs.readFileSync('web/dist/sw.js','utf8').includes(`dustline-${version}`));
+assert(fs.existsSync(`release/Dustline Rally ${version}.exe`));
 console.log(`PT-BR: ${Object.keys(samples).length} frases e ${required.length} chamadas de voz; web e PC: ${files.length} arquivos idênticos`);

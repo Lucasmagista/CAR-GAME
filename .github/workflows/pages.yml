@@ -1,7 +1,9 @@
 name: Publicar jogo no GitHub Pages
 
+# DESATIVADO em 10/12/2026 a pedido do dono: nada é compilado no GitHub Actions.
+# Não dispare este workflow. Para publicar o site, use no próprio PC:
+#   node tools/publicar-pages.mjs --enviar
 on:
-  push:
   workflow_dispatch:
 
 permissions:
