@@ -50,7 +50,7 @@ A build é feita neste PC; o GitHub Actions não é usado para compilar e o work
 node tools/publicar-pages.mjs --enviar
 ```
 
-Sem `--enviar`, o comando só prepara os arquivos. O BMW M4 é retirado da cópia publicada. Na primeira vez, em **Settings → Pages → Build and deployment → Source** do repositório, selecione **Deploy from a branch** e o ramo `gh-pages`. Endereço: `https://lucasmagista.github.io/CAR-GAME/`.
+Sem `--enviar`, o comando só prepara os arquivos. O BMW M4 vai junto no site publicado. Na primeira vez, em **Settings → Pages → Build and deployment → Source** do repositório, selecione **Deploy from a branch** e o ramo `gh-pages`. Endereço: `https://lucasmagista.github.io/CAR-GAME/`.
 
 ## Validação
 

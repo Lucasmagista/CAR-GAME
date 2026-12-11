@@ -9,7 +9,7 @@ Este arquivo é o ponto de passagem entre quem trabalha no Dustline Rally. Leia 
 3. **Mudança visual: mostre prints antes de gerar qualquer build** (EXE ou web) e espere a aprovação.
 4. **Não faça commit nem push sem o dono pedir.** O repositório no GitHub é público.
 5. **O BMW M4 Competition fica no jogo.** O jogo é compartilhado só com amigos. Não troque o nome, não volte para "Volpe GT", não apague `web/public/assets/bmw/m4.glb`.
-   - Esse arquivo está no `.gitignore` e é retirado pelo `tools/publicar-pages.mjs`: ele vai nas builds locais, nunca para o GitHub nem para o site público. Os materiais `CSR2_*` indicam origem em outro jogo, apesar do crédito CC BY.
+   - **Decisão do dono em 11/12/2026: o BMW M4 vai também para o GitHub e para o site público.** `web/public/assets/bmw/m4.glb` está no git e `tools/publicar-pages.mjs` não o retira mais. Não volte a ignorar nem a retirar o arquivo sem o dono pedir. Os materiais `CSR2_*` indicam origem em outro jogo, apesar do crédito CC BY (risco de retirada pelo GitHub, assumido pelo dono).
 6. Fale com o dono em português do Brasil.
 
 ## Estado em 11/12/2026 (versão 0.9.0)

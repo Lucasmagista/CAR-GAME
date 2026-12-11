@@ -2,5 +2,3 @@ node_modules/
 dist/
 release/
 prints/
-# BMW M4: fica só neste PC (vai nas builds locais, nunca para o GitHub público)
-web/public/assets/bmw/

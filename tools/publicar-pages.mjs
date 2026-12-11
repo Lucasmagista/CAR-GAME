@@ -4,10 +4,9 @@
 //   node tools/publicar-pages.mjs            compila e só prepara; nada é enviado
 //   node tools/publicar-pages.mjs --enviar   compila e envia para o ramo gh-pages
 //
-// O BMW M4 é de uso particular e nunca entra no site público: o jogo publicado
-// usa o modelo próprio no lugar dele.
+// O BMW M4 vai junto no site público (decisão do dono em 11/12/2026).
 import { execFileSync, execSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,18 +21,11 @@ const dist = given ? resolve(given.slice('--dist='.length)) : join(root, 'web', 
 const out = mkdtempSync(join(tmpdir(), 'dustline-pages-'));
 cpSync(dist, out, { recursive: true });
 
-rmSync(join(out, 'assets', 'bmw'), { recursive: true, force: true });
-const sw = join(out, 'sw.js');
-if (existsSync(sw)) {
-  const text = readFileSync(sw, 'utf8').replace(/"\.\/assets\/bmw\/[^"]*",?/g, '').replace(/,\]/g, ']');
-  writeFileSync(sw, text);
-  if (text.includes('assets/bmw')) throw new Error('O cache offline ainda cita o BMW; nada foi enviado.');
-}
-if (existsSync(join(out, 'assets', 'bmw'))) throw new Error('A pasta do BMW continua na cópia; nada foi enviado.');
+if (!existsSync(join(out, 'assets', 'bmw', 'm4.glb'))) throw new Error('O BMW M4 não está na build; nada foi enviado.');
 writeFileSync(join(out, '.nojekyll'), '');
 
 if (!send) {
-  console.log(`Site preparado em ${out} (sem o BMW). Nada foi enviado.\nPara publicar: node tools/publicar-pages.mjs --enviar`);
+  console.log(`Site preparado em ${out} (com o BMW). Nada foi enviado.\nPara publicar: node tools/publicar-pages.mjs --enviar`);
 } else {
   const remote = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: root }).toString().trim();
   const git = (...args) => execFileSync('git', args, { cwd: out, stdio: 'inherit' });

@@ -15,7 +15,7 @@ Esses modelos da Kenney e da Quaternius estão guardados no projeto, mas o 3D at
 
 | Recurso | Origem | Licença | Uso no jogo |
 | --- | --- | --- | --- |
-| BMW M4 Competition (`web/public/assets/bmw/m4.glb`) | Crédito informado: RES1N | CC BY 4.0 informado; os materiais `CSR2_*` sugerem extração de outro jogo | Carro `volpe` no 3D. Só neste PC e nas builds entre amigos: fora do git e do site público |
+| BMW M4 Competition (`web/public/assets/bmw/m4.glb`) | Crédito informado: RES1N | CC BY 4.0 informado; os materiais `CSR2_*` sugerem extração de outro jogo | Carro `volpe` no 3D. No git, no site público e nas builds (decisão do dono em 11/12/2026) |
 | Decodificador Draco (`web/public/draco/`) | Google, via three.js | Apache 2.0 | Abrir o GLB do BMW |
 | Outros carros, árvores, pórticos, céu | Feitos em código (`web/*3d.js`) | Próprios | Cena 3D |
 | Texturas de chão e pista (1K) | https://polyhaven.com | CC0 | `web/public/assets/polyhaven/`; endereço e MD5 em `SOURCES.json` |
