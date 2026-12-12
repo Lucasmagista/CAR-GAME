@@ -53,7 +53,7 @@ export function createStageMaterials(grainGround, grainRoad) {
   async function preload() {
     if(loading)return loading;
     loading=Promise.allSettled(assets.map(async id=>{
-      const base=`./assets/polyhaven/${id}_`;
+      const base=`${window.dustlinePackBase||'./'}assets/polyhaven/${id}_`;
       const [diff,normal]=await Promise.all([loader.loadAsync(base+'diff.jpg'),loader.loadAsync(base+'normal.jpg')]);
       diff.colorSpace=THREE.SRGBColorSpace;
       for(const texture of [diff,normal]){texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;}

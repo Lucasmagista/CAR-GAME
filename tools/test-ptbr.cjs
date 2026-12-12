@@ -11,7 +11,7 @@ assert(inline, 'Inline game script missing');
 new vm.Script(inline[1], { filename: 'web/index.html' });
 const start = source.indexOf('const PT_UI = '), end = source.indexOf('// ==== 70_ui.js ====');
 assert(start > 0 && end > start);
-const locale = {};
+const locale = { window: {} };
 vm.runInNewContext(source.slice(start, end) + ';globalThis.translate=ptBR;', locale);
 const samples = {
   'Start rally': 'Iniciar rali',
@@ -41,27 +41,27 @@ const required = ['lhp','lsq','rhp','rsq','into','crest','bridge','water','finis
 for (const side of ['l', 'r']) for (let n=1; n<=6; n++) required.push(side+n,side+n+'l');
 for (const key of required) assert(voice.calls[key], `Missing PT-BR voice call: ${key}`);
 assert(web.includes('window.Hybrid3D.update(G, dt)'));
-assert(web.includes('src="./hybrid3d.js"'));
-const webRoot = 'web/dist', pcRoot = 'release/win-unpacked/resources/game';
-function walk(root, dir = root) {
-  return fs.readdirSync(dir, {withFileTypes:true}).flatMap(entry => {
-    const full = path.join(dir,entry.name);
-    return entry.isDirectory() ? walk(root,full) : [path.relative(root,full).replaceAll('\\','/')];
-  }).sort();
-}
-const files = walk(webRoot);
-assert.deepEqual(files, walk(pcRoot));
-for (const file of files) {
-  const hash = root => crypto.createHash('sha256').update(fs.readFileSync(path.join(root,file))).digest('hex');
-  assert.equal(hash(webRoot),hash(pcRoot),file);
-}
-assert.equal(fs.readdirSync('web/dist/assets/polyhaven').filter(x => x.endsWith('.jpg')).length,20);
-assert.equal(fs.readdirSync('web/dist/assets/kenney',{recursive:true}).filter(x => x.endsWith('.glb')).length,19);
-assert(fs.existsSync('web/dist/assets/quaternius/sports-car.glb'));
-assert(fs.existsSync('web/dist/draco/draco_decoder.wasm'));
-// O BMW fica só neste PC; onde ele existe, precisa entrar na build.
-if (fs.existsSync('web/public/assets/bmw/m4.glb')) assert(fs.existsSync('web/dist/assets/bmw/m4.glb'));
+assert(web.includes('const Pack3D'), 'O 3D é um pacote baixado só se o jogador escolher');
+assert(!web.includes('src="./hybrid3d.js"'), 'O 3D não pode ser carregado junto com o jogo-base');
+// Compilação: o jogo-base fica leve e o 3D vai separado, em dist/3d, com manifesto de tamanhos.
+const dist = 'web/dist';
+assert(fs.existsSync(dist + '/index.html') && fs.existsSync(dist + '/3d/pack.js'), 'rode npm run build --prefix web antes');
+const manifest = JSON.parse(fs.readFileSync(dist + '/3d/manifest.json', 'utf8'));
+assert.equal(manifest.api, 1);
+let sum = 0;
+for (const f of manifest.files) { const full = path.join(dist, '3d', f.p); assert(fs.existsSync(full), 'falta no pacote: ' + f.p); assert.equal(fs.statSync(full).size, f.s, f.p); sum += f.s; }
+assert.equal(sum, manifest.total);
+const have = manifest.files.map(f => f.p);
+assert.equal(have.filter(x => /polyhaven\/.*\.jpg$/.test(x)).length, 20);
+for (const need of ['assets/bmw/m4.glb', 'draco/draco_decoder.wasm', 'draco/draco_wasm_wrapper.js']) assert(have.includes(need), 'falta no pacote: ' + need);
+assert(!fs.existsSync(dist + '/assets/kenney') && !fs.existsSync(dist + '/assets/quaternius'), 'modelos sem uso não entram na build');
+assert(fs.existsSync('web/public/assets/kenney') && fs.existsSync('web/public/assets/quaternius'), 'os modelos sem uso continuam no projeto');
+const base = fs.readdirSync(dist, { recursive: true }).filter(x => fs.statSync(path.join(dist, x)).isFile() && !x.replaceAll('\\', '/').startsWith('3d/'));
+const baseSize = base.reduce((n, x) => n + fs.statSync(path.join(dist, x)).size, 0);
+assert(baseSize < 2.5e6, 'o jogo-base ficou pesado: ' + baseSize);
 const { version } = require('../web/package.json');
-assert(fs.readFileSync('web/dist/sw.js','utf8').includes(`dustline-${version}`));
-assert(fs.existsSync(`release/Dustline Rally ${version}.exe`));
-console.log(`PT-BR: ${Object.keys(samples).length} frases e ${required.length} chamadas de voz; web e PC: ${files.length} arquivos idênticos`);
+assert(fs.readFileSync(dist + '/sw.js', 'utf8').includes(`dustline-${version}`));
+const cargo = fs.readFileSync('desktop-rs/Cargo.toml', 'utf8');
+assert(cargo.includes(`version = "${version}"`), 'versão do programa e do jogo iguais');
+if (process.argv.includes('--exe')) assert(fs.existsSync(`release/Dustline Rally ${version}.exe`), 'EXE não encontrado em release/');
+console.log(`PT-BR: ${Object.keys(samples).length} frases e ${required.length} chamadas de voz; jogo-base ${(baseSize / 1e6).toFixed(2)} MB + pacote 3D ${(manifest.total / 1e6).toFixed(1)} MB`);

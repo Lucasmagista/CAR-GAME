@@ -59,7 +59,7 @@ export function createTerrain(scene, renderer) {
   function preload() {
     if (loading) return loading;
     loading = Promise.allSettled(DETAIL.map(async (id) => {
-      const [diff, normal] = await Promise.all([loader.loadAsync(`./assets/polyhaven/${id}_diff.jpg`), loader.loadAsync(`./assets/polyhaven/${id}_normal.jpg`)]);
+      const [diff, normal] = await Promise.all([loader.loadAsync(`${window.dustlinePackBase || './'}assets/polyhaven/${id}_diff.jpg`), loader.loadAsync(`${window.dustlinePackBase || './'}assets/polyhaven/${id}_normal.jpg`)]);
       diff.colorSpace = THREE.SRGBColorSpace;
       for (const t of [diff, normal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); }
       detail.set(id, { diff, normal, mean: meanLuminance(diff.image) });

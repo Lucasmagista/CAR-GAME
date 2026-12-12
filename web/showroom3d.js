@@ -1,6 +1,6 @@
 /* global CARS, Save */
 import * as THREE from 'three';
-import { createVehicle, bmwReady } from './bmw3d.js';
+import { createVehicle, carsState } from './bmw3d.js';
 
 // Garagem e lobby: o carro 3D no pódio, no lugar do desenho em pixels. Gira sozinho e
 // pode ser arrastado. Se o WebGL falhar, o desenho 2D original continua visível.
@@ -63,7 +63,7 @@ export function createShowroom() {
       turn.closest('.gstage, .lstage').classList.add('has3d');
     }
     const index = (Save.d.paint[spec.id] || 0) % spec.paints.length;
-    const k = spec.id + ':' + index + (bmwReady() ? ':b' : '');
+    const k = spec.id + ':' + index + (':' + carsState());
     if (k !== keyNow) {
       if (car) { scene.remove(car.group); car.dispose(); }
       car = createVehicle(spec, spec.paints[index]);

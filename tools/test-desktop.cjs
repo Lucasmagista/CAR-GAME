@@ -1,47 +1,21 @@
+// Confere a casca nativa (Rust + WebView2) em desktop-rs/: regras de segurança, o que vai embutido e os testes de Rust.
+// O Electron (desktop/) é o programa antigo e fica no projeto só como reserva; o teste dele é test-desktop-electron.cjs.
 process.chdir(require('node:path').resolve(__dirname, '..'));
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-let scheme, handler, shown = 0, reloaded = 0, imported = false;
-const windows = [];
-class BrowserWindow {
-  constructor(options) {
-    this.options = options;
-    this.legacy = windows.length === 0;
-    this.destroyed = false;
-    this.webContents = {
-      once: (_, callback) => { this.onLoad = callback; },
-      executeJavaScript: async code => {
-        if (this.legacy) return {'dustline.save.v1':'{"v":1,"credits":123}'};
-        if (code.includes('const saved =')) { imported = true; return imported; }
-        return null;
-      }
-    };
-    windows.push(this);
-  }
-  async loadFile(file) { this.file = file; }
-  async loadURL(url) { this.url = url; }
-  reload() { reloaded++; queueMicrotask(() => this.onLoad()); }
-  show() { shown++; }
-  destroy() { this.destroyed = true; }
-  isDestroyed() { return this.destroyed; }
-  static getAllWindows() { return windows.filter(x => !x.destroyed); }
-}
-const app = { isPackaged:false, whenReady:()=>Promise.resolve(), on:()=>{}, quit:()=>{throw new Error('unexpected quit')} };
-const protocol = { registerSchemesAsPrivileged:s=>{scheme=s[0];}, handle:(s,h)=>{assert.equal(s,'dustline');handler=h;} };
-const net = { fetch: async url=>({url}) };
-const code = fs.readFileSync('desktop/main.cjs','utf8');
-vm.runInNewContext(code,{require:x=>x==='electron'?{app,BrowserWindow,protocol,net}:require(x),__dirname:path.resolve('desktop'),console,Response,URL,queueMicrotask});
-setImmediate(async()=>{
-  assert(scheme.privileges.standard && scheme.privileges.secure);
-  assert.equal(windows.length,2);
-  assert(windows[0].destroyed);
-  assert.equal(windows[1].url,'dustline://game/index.html');
-  assert(imported && reloaded===1 && shown===1);
-  const ok=await handler({url:'dustline://game/assets/car.glb',method:'GET'});
-  assert(ok.url.endsWith('/web/dist/assets/car.glb'));
-  const denied=await handler({url:'dustline://game/%2e%2e%2fsecret.txt',method:'GET'});
-  assert.equal(denied.status,404);
-  console.log('Desktop protocol, save migration and path boundary OK');
-});
+const { execFileSync } = require('node:child_process');
+const main = fs.readFileSync('desktop-rs/src/main.rs', 'utf8');
+const cargo = fs.readFileSync('desktop-rs/Cargo.toml', 'utf8');
+assert(/^wry\s*=/m.test(cargo) && /^tao\s*=/m.test(cargo), 'WebView2 via wry/tao');
+assert(!/electron/i.test(cargo + main.split('\n').filter(l => !l.trim().startsWith('//')).join('\n')), 'o programa novo não usa Electron');
+assert(main.includes('with_navigation_handler') && main.includes('starts_with(&format!("http://{HOST}/"))'), 'a janela só navega dentro do jogo');
+assert(main.includes('request.uri().host() != Some(HOST)'), 'o IPC só aceita mensagens do jogo');
+assert(main.includes('with_devtools(false)'), 'sem ferramentas de desenvolvedor no programa final');
+assert(main.includes('#[exclude = "3d/*"]'), 'o pacote 3D não vai embutido');
+assert(main.includes('lucasmagista.github.io/CAR-GAME/3d/'), 'o pacote 3D só baixa do site do jogo');
+assert(/#\[cfg\(debug_assertions\)\][\s\S]{0,80}DUSTLINE_PACK_URL/.test(main), 'trocar o endereço do pacote só vale em compilação de testes');
+assert(fs.existsSync('desktop-rs/icon.ico'), 'ícone do programa');
+assert(fs.existsSync('web/dist/index.html'), 'rode npm run build --prefix web antes');
+const out = execFileSync('cargo', ['test', '--release', '--manifest-path', 'desktop-rs/Cargo.toml'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+assert(/test result: ok\. 3 passed/.test(out), out);
+console.log('Casca Rust + WebView2: segurança, pacote 3D fora do .exe e testes de Rust OK');

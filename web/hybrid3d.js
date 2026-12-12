@@ -1,7 +1,7 @@
 /* global CARS, SURFS, SURF, ROADS, Save, cam, V, SQ */
 // ATENÇÃO (IAs e pessoas): leia AGENTS.md na raiz antes de reescrever o 3D.
 import * as THREE from 'three';
-import { createVehicle, loadBmw, bmwReady } from './bmw3d.js';
+import { createVehicle, loadBmw, bmwReady, carsState } from './bmw3d.js';
 import { createTerrain } from './terrain3d.js';
 import { createScenery } from './scenery3d.js';
 import { createSky } from './sky3d.js';
@@ -9,6 +9,8 @@ import { createEffects } from './effects3d.js';
 import { createShowroom } from './showroom3d.js';
 import { createTransitions, ease } from './transitions3d.js';
 import { createPosters } from './posters3d.js';
+import { probeHardware, PROFILES } from './gpu3d.js';
+import { createPost } from './post3d.js';
 
 // Uma simulação, duas visões. Este módulo só lê o mundo e o carro do jogo.
 const canvas = document.createElement('canvas');
@@ -16,10 +18,12 @@ canvas.id = 'game-3d';
 canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0';
 document.getElementById('stage').insertBefore(canvas, document.getElementById('hud'));
 
+const hw = probeHardware();
+let post = null;
 let renderer = null, scene = null, camera = null, terrain = null, scenery = null, sky = null, effects = null, showroom = null, posters = null;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: hw.aa, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, hw.ratioCap, 1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -33,11 +37,12 @@ try {
   showroom = createShowroom();
   posters = createPosters();
   loadBmw();
+  post = createPost(renderer, scene, camera);
 } catch (e) { console.warn('Visão 3D indisponível; mantendo o 2D', e); renderer = null; }
 
 let world = null, run = null, active = false, mode = window.dustlineHybridPref == null ? 0 : window.dustlineHybridPref;
 let pending = null, pendingAt = 0, clock = 0, sceneryAt = 0, heading = 0, snap = true;
-let slowTime = 0, lastSink = 0;
+let slowTime = 0, fastTime = 0, lastSink = 0;
 // "blend" é o quanto da visão 3D já apareceu (0 a 1) na transição escolhida.
 const switcher = createTransitions(canvas, document.getElementById('stage'));
 let blend = 0, style = 'fade', fogBase = 0;
@@ -95,14 +100,18 @@ function buildGates(W) {
 
 const prefs = () => (typeof Save !== 'undefined' ? Save.d.set : {});
 // Qualidade 3D: resolução máxima e tamanho das sombras (0 leve, 1 equilibrada, 2 alta).
-const QUALITY = [{ ratio: 1, shadow: 0 }, { ratio: 1.5, shadow: 2048 }, { ratio: 2, shadow: 4096 }];
+const QUALITY = PROFILES;
 const CAMERA = [{ back: 0.82, up: 0.82 }, { back: 1, up: 1 }, { back: 1.3, up: 1.35 }];
 let quality = -1;
 function applyQuality() {
-  const next = prefs().q3d == null ? 1 : prefs().q3d;
+  // "Automático" (padrão) usa o nível que o aparelho aguenta; celulares nunca passam de Alta
+  const auto = prefs().auto3d !== 0, pick = auto ? hw.tier : (prefs().q3d == null ? 1 : prefs().q3d);
+  const next = Math.max(0, Math.min(hw.mobile ? 2 : 3, pick));
   if (next !== quality) {
     quality = next;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, QUALITY[quality].ratio));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, hw.ratioCap, QUALITY[quality].ratio));
+    if (post) { post.configure({ bloom: QUALITY[quality].bloom, ao: QUALITY[quality].ao && (!hw.software || window.dustlineTestGpu), samples: hw.aa ? QUALITY[quality].samples : 0, ratio: renderer.getPixelRatio() }); post.setSize(canvas.clientWidth || 2, canvas.clientHeight || 2); }
+    window.dustlineGpu = { tier: hw.tier, level: quality, gpu: hw.gpu, mobile: hw.mobile, rtClass: hw.rtClass, aa: hw.aa };
     const size = QUALITY[quality].shadow || 2048;
     if (sky.sun.shadow.mapSize.x !== size) {
       sky.sun.shadow.mapSize.set(size, size);
@@ -118,7 +127,7 @@ const paintOf = (spec, index) => spec.paints[index % spec.paints.length] || spec
 const paintIndex = (model) => Number(String(model && model.name).split(':')[1]) || 0;
 
 function syncCar(car) {
-  const index = paintIndex(car.model), key = car.spec.id + ':' + index + (bmwReady() ? ':b' : '');
+  const index = paintIndex(car.model), key = car.spec.id + ':' + index + ':' + carsState();
   if (key === carKey) return;
   if (playerCar) { scene.remove(playerCar.group); playerCar.dispose(); }
   playerCar = createVehicle(car.spec, paintOf(car.spec, index));
@@ -132,7 +141,7 @@ function syncGhost(G) {
   const [id, index] = String(ghost.model.name).split(':');
   const spec = CARS.find(c => c.id === id);
   if (!spec) return;
-  const key = ghost.model.name + (bmwReady() ? ':b' : '');
+  const key = ghost.model.name + ':' + carsState();
   if (key !== ghostKey) {
     if (ghostCar) { scene.remove(ghostCar.group); ghostCar.dispose(); }
     ghostCar = createVehicle(spec, paintOf(spec, Number(index) || 0));
@@ -151,14 +160,14 @@ function syncGhost(G) {
 let field = [], fieldRace = null, fieldBmw = false;
 function syncRivals(G, dt, lamps) {
   const race = G.race || null;
-  if (race !== fieldRace || (race && fieldBmw !== bmwReady())) {
+  if (race !== fieldRace || (race && fieldBmw !== carsState())) {
     for (const v of field) { scene.remove(v.group); v.dispose(); }
     field = race ? race.rivals.map(({ run: r }) => {
       const v = createVehicle(r.car.spec, paintOf(r.car.spec, paintIndex(r.car.model)));
       scene.add(v.group);
       return v;
     }) : [];
-    fieldRace = race; fieldBmw = bmwReady();
+    fieldRace = race; fieldBmw = carsState();
   }
   if (!race) return;
   const me = G.run.car;
@@ -241,6 +250,7 @@ function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight, ratio = renderer.getPixelRatio();
   if (w && h && (canvas.width !== Math.floor(w * ratio) || canvas.height !== Math.floor(h * ratio))) {
     renderer.setSize(w, h, false);
+    if (post) post.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -290,11 +300,15 @@ function renderView(G, dt) {
   lastSink = car.sink;
   effects.update(car, surfaceInfo(car), camera, dt, canvas.height);
   sky.update(camera, car.x, car.y, clock);
-  renderer.render(scene, camera);
+  if (post && post.active) { post.night(world && world.stage ? ({ night: 1, dusk: 0.6, sunset: 0.5 })[world.stage.tod] || 0 : 0); post.render(dt); } else renderer.render(scene, camera);
   snap = false;
   // Aparelho lento: reduz a resolução antes de engasgar.
-  slowTime = G.fps < 25 ? slowTime + dt : 0;
-  if (slowTime > 5 && renderer.getPixelRatio() > 0.8) { renderer.setPixelRatio(Math.max(0.8, renderer.getPixelRatio() - 0.25)); slowTime = 0; }
+  slowTime = G.fps < 40 ? slowTime + dt : 0;
+  if (slowTime > 2.5 && renderer.getPixelRatio() > 0.7) { renderer.setPixelRatio(Math.max(0.7, renderer.getPixelRatio() - 0.2)); if (post) { post.configure({ bloom: QUALITY[quality].bloom, ao: QUALITY[quality].ao, samples: hw.aa ? QUALITY[quality].samples : 0, ratio: renderer.getPixelRatio() }); post.setSize(canvas.clientWidth, canvas.clientHeight); } slowTime = 0; fastTime = 0; }
+  // folga de sobra por alguns segundos: devolve a resolução escolhida, um degrau por vez
+  fastTime = G.fps > 57 ? fastTime + dt : 0;
+  const goal = Math.min(devicePixelRatio || 1, QUALITY[quality < 0 ? 1 : quality].ratio);
+  if (fastTime > 8 && renderer.getPixelRatio() < goal - 0.01) { renderer.setPixelRatio(Math.min(goal, renderer.getPixelRatio() + 0.2)); fastTime = 0; }
 }
 
 function update(G, dt) {
@@ -333,12 +347,12 @@ window.Hybrid3D = {
     if (!mode) show(false, false);
   },
   isAvailable: () => !!renderer,
+  // com o 3D cobrindo a tela inteira o desenho 2D por baixo é trabalho jogado fora: o jogo só atualiza a câmera
+  skips2d: () => active && blend >= 1 && !!renderer,
   posters: () => posters,
   isActive: () => active,
   stats: () => renderer ? { tiles: terrain.tileCount(), objects: scenery.count(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } : null,
 };
 if (mode && terrain) terrain.preload();
 
-if (import.meta.env.PROD && location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Instalação offline indisponível', error));
-}
+// O cache offline (sw.js) é registrado pelo jogo-base, não por este pacote.

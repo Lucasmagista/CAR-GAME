@@ -1,6 +1,6 @@
 /* global CARS, Save */
 import * as THREE from 'three';
-import { createVehicle, bmwReady } from './bmw3d.js';
+import { createVehicle, carsState } from './bmw3d.js';
 
 // Imagens das colunas da tela de modos: cenas de cinema desenhadas uma vez com os
 // próprios carros do jogo, com brilho, vinheta e grão por cima. Sem 3D, o jogo
@@ -24,7 +24,7 @@ export function createPosters() {
     if (!textures.has(id)) {
       expected++;
       const done = () => { loaded++; };
-      const t = new THREE.TextureLoader().load(`./assets/polyhaven/${id}_diff.jpg`, done, undefined, done);
+      const t = new THREE.TextureLoader().load(`${window.dustlinePackBase || './'}assets/polyhaven/${id}_diff.jpg`, done, undefined, done);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 8;
@@ -302,7 +302,7 @@ export function createPosters() {
     const list = document.querySelectorAll('canvas[data-poster]');
     if (!list.length) return;
     preload();
-    const stamp = Save.d.car + ':' + (Save.d.paint[Save.d.car] || 0) + (bmwReady() ? ':b' : '');
+    const stamp = Save.d.car + ':' + (Save.d.paint[Save.d.car] || 0) + (':' + carsState());
     for (const canvas of list) {
       const kind = canvas.dataset.poster;
       if (canvas.dataset.drawn === stamp || !SCENES[kind]) continue;

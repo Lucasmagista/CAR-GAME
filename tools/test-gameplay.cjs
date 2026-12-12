@@ -10,7 +10,7 @@ const localStorage = {
   setItem: (key, value) => storage.set(key, String(value)),
   removeItem: key => storage.delete(key)
 };
-const ctx = { localStorage, STAGES:[], EXTRA_STAGES:[], COUNTRIES:[], CARS:[], CAR_BY_ID:{pikku:{}},
+const ctx = { localStorage, RIVALS:[], STAGES:[], EXTRA_STAGES:[], COUNTRIES:[], CARS:[], CAR_BY_ID:{pikku:{}},
   clamp:(v,lo,hi)=>Math.max(lo,Math.min(hi,v)), Date, setTimeout, clearTimeout };
 const begin = source.indexOf('const SAVE_KEY = '), end = source.indexOf('function parOf(stage)');
 vm.runInNewContext(source.slice(begin,end)+';globalThis.save=Save;globalThis.makeDefault=defaultSave;',ctx);

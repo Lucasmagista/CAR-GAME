@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createCar } from './cars3d.js';
+import { isGlbCar, glbReady, glbState, requestGlb, createGlbCar } from './glbcars3d.js';
 
 // BMW M4 Competition (carro 'volpe'): modelo escolhido pelo dono do jogo, em
 // public/assets/bmw/m4.glb. O arquivo é comprimido com Draco, por isso precisa
@@ -10,6 +11,9 @@ import { createCar } from './cars3d.js';
 
 let template = null, loading = null;
 export const bmwReady = () => !!template;
+export { glbReady };
+// muda quando o BMW ou qualquer carro GLB termina de carregar: as vitrines e a pista recriam o carro
+export const carsState = () => (template ? 'b' : '') + glbState();
 
 const SPIN = /Wheel\w*_(Rim|Tire|Rotor)/;
 const CALIPER = /Calliper/;
@@ -76,8 +80,8 @@ function prepare(root) {
 
 export function loadBmw() {
   if (loading) return loading;
-  const draco = new DRACOLoader().setDecoderPath('./draco/');
-  loading = new GLTFLoader().setDRACOLoader(draco).loadAsync('./assets/bmw/m4.glb')
+  const draco = new DRACOLoader().setDecoderPath((window.dustlinePackBase || './') + 'draco/');
+  loading = new GLTFLoader().setDRACOLoader(draco).loadAsync((window.dustlinePackBase || './') + 'assets/bmw/m4.glb')
     .then((gltf) => { template = prepare(gltf.scene); })
     .catch((error) => { console.warn('BMW M4 indisponível; usando o modelo próprio', error); })
     .finally(() => draco.dispose());
@@ -142,5 +146,6 @@ function createBmw(spec, paint) {
 }
 
 export function createVehicle(spec, paint) {
+  if (isGlbCar(spec.id)) { if (glbReady(spec.id)) return createGlbCar(spec, paint); requestGlb(spec.id); }
   return spec.id === 'volpe' && template ? createBmw(spec, paint) : createCar(spec, paint);
 }

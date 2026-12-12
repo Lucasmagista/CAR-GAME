@@ -13,7 +13,9 @@ for(const index of [100,350,500,700,850,1000]) assert(ranges.some(([a,b])=>index
 assert(!ranges.some(([a,b])=>600>=a&&600<=b),'Unmarked road should remain in 2D on auto');
 
 assert(source.includes("add(t.startI, 'LARGADA'")&&source.includes("add(t.finishI, 'CHEGADA'"),'Start and finish gates');
-assert(game.includes('Somente 2D')&&game.includes('Auto com aviso')&&game.includes('Somente 3D'));
+assert(game.includes('Somente 2D')&&game.includes('Somente 3D'));
+assert(!game.includes('Auto com aviso')&&!game.includes('id="h-view"'),'A visão 2D/3D só muda nas telas, nunca dentro da corrida');
+assert(game.includes('const Pack3D')&&game.includes('Baixar o 3D'),'O 3D é um pacote baixado só se o jogador escolher');
 assert(game.includes('hybrid: 0'),'New saves must default to a fixed 2D view');
 assert(source.includes('performance.now() - pendingAt >= 1900'),'Automatic mode must delay switching for a warning');
 assert(source.includes('Atenção: a câmera mudará para 3D'));
@@ -28,12 +30,12 @@ for(const id of textures)for(const kind of ['diff','normal'])assert(fs.existsSyn
 
 // BMW M4: o GLB é comprimido com Draco; sem o decodificador ele não abre.
 const bmw=fs.readFileSync('web/bmw3d.js','utf8');
-assert(bmw.includes('setDRACOLoader(draco)')&&bmw.includes("setDecoderPath('./draco/')"));
+assert(bmw.includes('setDRACOLoader(draco)')&&bmw.includes("setDecoderPath((window.dustlinePackBase || './') + 'draco/')"));
 for(const file of ['draco_wasm_wrapper.js','draco_decoder.wasm'])assert(fs.existsSync(`web/public/draco/${file}`),`Draco missing: ${file}`);
 assert(game.includes("name: 'BMW M4 Competition'"),'The owner keeps the BMW M4 name');
-assert(fs.readFileSync('.gitignore','utf8').includes('web/public/assets/bmw/'),'The BMW model must stay out of the public repository');
+assert(!fs.readFileSync('.gitignore','utf8').includes('web/public/assets/bmw/')&&fs.existsSync('web/public/assets/bmw/m4.glb'),'The BMW model is part of the repository (owner decision 11/12/2026)');
 // Textos já em português não podem ser remexidos pelo tradutor.
-const locale={};
+const locale={window:{}};
 vm.runInNewContext(game.slice(game.indexOf('const PT_UI = '),game.indexOf('// ==== 70_ui.js ===='))+';globalThis.translate=ptBR;',locale);
 assert.equal(locale.translate(' medalhas, 0 de ouro'),' medalhas, 0 de ouro');
 assert.equal(locale.translate(' medals'),' medalhas');

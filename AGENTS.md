@@ -14,6 +14,39 @@ Este arquivo é o ponto de passagem entre quem trabalha no Dustline Rally. Leia 
 
 ## Estado em 11/12/2026 (versão 0.9.0)
 
+Oitava rodada de 11/12 (**pistas e modos novos; nada commitado; EXE ainda não gerado**):
+
+- **Campeonato de Corrida** (`Save.d.champ`, `CHAMP_ORDER` gp1..gp6, pontos `POINTS`, prêmio final `CHAMP_PRIZE`): botão no lobby da Corrida; guarda adversários e dificuldade ao começar; `settleRace` soma pontos e fecha o campeonato na 6ª prova (`out.champ`). Não usa variações nem eliminação.
+- **Eliminação** (`set.elim`, `race.elim`): sem voltas (laps = 99); a cada 20 s (primeira aos 30 s) sai o último; o jogador eliminado termina a corrida na posição correspondente. HUD mostra a contagem.
+- **Variações de pista** (`set.rev/vtod/vwx`, `variantStage()`, `reverseScript()`): sentido inverso, horário e clima, só na Corrida (fora do campeonato) e no Treino. A etapa derivada mantém o `id`.
+- **Dois circuitos novos:** `gp7` Serra Alta (montanha, crepúsculo, neblina) e `gp8` Terra Batida (terra vermelha, feno, pôr do sol). Gerados com a busca de fechamento exato; tempos de referência medidos. Não entram no campeonato (que fica em 6 provas).
+- **Drift no Treino:** pontos por derrapagem com sequência e multiplicador (`run.dScore/dRun`), recorde em `Save.d.drift[etapa]`.
+- Testes: `node tools/test-race.cjs` cobre eliminação, campeonato e drift; `--variants` roda os 8 circuitos invertidos, à noite e com chuva; `--circuits` roda os 8 em 3 níveis.
+- **Não feito:** pit stop e pneus/combustível, classificação (grid), carreira, contra-o-tempo com fantasma nos circuitos de Corrida, drift como modo à parte, online. Estão como ideias.
+
+Sétima rodada de 11/12 (**dois carros novos em GLB; nada commitado; EXE ainda não gerado**):
+
+- **Corsa Spider** (`corsa`, conversível V8, tração traseira, 34.000 CR) e **Aurora X1** (`aurora`, hipercarro de tração integral, 52.000 CR), com **nomes fictícios**. Os GLBs ficam em `web/public/assets/cars-extra/` (`ferrari.glb`, `CarConcept.glb`) e entram no **pacote 3D** (`finish-build.mjs`). Créditos e licenças em `assets/ASSETS.md` e em Configurações → Sobre. **A licença do `ferrari.glb` não foi confirmada** (o desenho lembra uma Ferrari 458; risco de marca/retirada no repositório público, a decidir pelo dono).
+- Carregador: `web/glbcars3d.js` (`CONFIG` por carro: materiais de tinta/faróis/lanternas e nomes das rodas). Carrega só quando o carro aparece (garagem/corrida); enquanto isso vale o modelo próprio de `cars3d.js` (`SHAPES.corsa/aurora`). `carsState()` em `bmw3d.js` invalida vitrine, pôsteres e pista quando um GLB termina de carregar. Carros com `heavy: 1` em `CARS` não entram como adversários da Corrida.
+- Pendente: aliviar os GLBs (Aurora tem ~213 mil triângulos e 11,8 MB; precisa de `gltf-transform` ou similar, que **não está instalado** — pedir OK antes de baixar), sons por carro, novas pistas/modos, campeonato de Corrida, pit stop.
+
+Sexta rodada de 11/12 (**base: controle, gráficos por aparelho e plano online/lojas; nada commitado; o EXE aprovado ainda NÃO foi gerado, o build foi interrompido pelo dono**):
+
+- **Decisões do dono para o que vem a seguir:** carros novos vêm de **GLBs de licença livre baixados da internet (pedir OK antes de baixar, mostrar prints e creditar)**, com **nomes fictícios inspirados** em marcas (não reais, por causa de GitHub/lojas; o BMW M4 fica como está). Ordem combinada: 1) controle + gráficos (feito), 2) plano online/lojas (feito, `docs/PLANO-ONLINE-E-LOJAS.md`), 3) novas pistas e modos (campeonato de Corrida, pit stop, eliminação, drift etc.), 4) carros novos. Online continua **só plano**.
+- **Controle** (seção `70_ui.js`, `pollPad`): detecta no PC e no celular (Gamepad API, eventos de conexão), identifica Xbox/PlayStation/Nintendo/genérico, avisa ao conectar/desconectar (desconectar na corrida pausa), esconde os botões de toque enquanto o controle é usado (volta ao tocar), D-pad/analógico navegam nos menus por proximidade (`padNav`), A confirma e B volta, linha "Controle conectado" nas Configurações.
+- **Gráficos 3D por aparelho** (`web/gpu3d.js`, `web/post3d.js`, `hybrid3d.js`): `probeHardware()` lê placa (WebGL), memória, núcleos, celular ou PC e classifica em Leve/Equilibrada/Alta/Ultra; **Ajuste automático ao aparelho** (`auto3d`, ligado por padrão) escolhe o nível; celular nunca passa de Alta. Alta liga bloom HDR; Ultra soma oclusão de ambiente (GTAO), sombras 4096 e MSAA 4x com render HDR. **Ray tracing em hardware não é exposto ao navegador nem ao WebView2**; não prometer. Para testar GTAO sem placa real: `window.dustlineTestGpu = 1`.
+- Não testado em celular real nem em PC fraco; o ganho de desempenho do Ultra não foi medido numa placa dedicada (só o Edge sem janela).
+
+Quinta rodada de 11/12 (**feita; nada commitado nem gerado em `release/`; mostrar prints e esperar aprovação antes do EXE**):
+
+- **Visão 2D/3D só fora da corrida.** Saiu o botão `#h-view`, a tecla V e o botão do controle de dentro da corrida; o modo "Automática" também saiu (saves com `hybrid` 1 viram 0). A escolha é feita nas telas de modos/lobby e nas Configurações e fica travada durante a corrida (`G.viewLock`, `applySettings`).
+- **3D é um pacote baixado só se o jogador escolher** (`Pack3D`, seção `67_pack3d.js`): o build separa o jogo-base (1 MB) do pacote `dist/3d/` (22 MB: `pack.js`, BMW, texturas Poly Haven, Draco, `manifest.json` com `api: 1`). No site o navegador baixa e guarda no cache; no EXE o programa baixa para `%LOCALAPPDATA%\Dustline Rally\pack3d`. `kenney/` e `quaternius/` continuam no projeto, só não entram na build. Em `localhost:5173` o 3D carrega direto, sem baixar.
+- **Corrida de verdade.** Os 6 circuitos `gp1`..`gp6` agora são **circuitos fechados de 3 voltas** (`buildTrack(..., loop)`: a entrada da reta de largada é uma cópia do fim da volta; `tr.loop`, `tr.L`, `run.lap/laps/lapT/bestLap`). Scripts gerados por busca (fechamento exato) e conferidos em `tools/test-race.cjs`. Classificação por progresso (`runProg`), HUD com "VOLTA n/m" e aviso de tempo de volta, sem co-piloto, vácuo (`car.draft`), mais aderência e menos traseira solta nos autódromos. Rali, Temporada e Treino ficaram como estavam. `EXTRA_PARS` dos GP foi refeito.
+- **Menos peso:** com o 3D em tela cheia o 2D não desenha mais (`Hybrid3D.skips2d()`: 4,7 ms → 0,15 ms por quadro), a resolução 3D se ajusta mais cedo (fps < 40 por 2,5 s, mínimo 0,7×) e volta quando sobra folga.
+- **EXE novo em Rust + WebView2** (`desktop-rs/`, versão 0.10.0, ~2 MB contra 367 MB do Electron). Origem nova (`http://dustline.localhost`): **o progresso do EXE antigo não migra sozinho; use Configurações → Progresso → Exportar/Importar.** Build: `node tools/build-exe.mjs` (ou `Gerar EXE.bat`). `tools/test-desktop.cjs` agora testa a casca Rust; o teste do Electron ficou em `test-desktop-electron.cjs`. Testado de ponta a ponta com compilação de depuração (`DUSTLINE_PACK_URL` só existe nela): abre, mostra o pedido, baixa o pacote, serve `/3d/` e bloqueia `..`. **Falta publicar o pacote no site** (`publicar-pages.mjs --enviar`) para o botão "Baixar o 3D" do EXE final funcionar.
+
+Quarta rodada de 11/12 (**2D da corrida melhorado; nada commitado nem buildado depois dela**): em `renderFrame` (seção 50) entraram vinheta (`drawVignette`), bloom em lâmpadas/faróis/lanternas à noite (`V.bl`, quadro 1/4 do tamanho), riscos de velocidade nas bordas e etiquetas de posição sobre os carros da Corrida (`drawRaceTags`, fonte 3x5 em pixels). No chão (`renderChunk`): trilhas de borracha e quadros do grid de largada nos circuitos. Tudo depende de `V.quality > 0` (o jogo já desliga sozinho abaixo de 38 fps). `tools/test-3d.cjs` agora exige o BMW no repositório. Análise de peso do 3D/web/EXE feita só como conversa: `renderFrame` 2D continua rodando por baixo do 3D (2–6 ms por quadro), o `dist` leva 24 MB (18 MB de texturas Poly Haven e pastas `kenney`/`quaternius` sem uso) e o EXE tem 367 MB por causa do Electron e de `compression=store`.
+
 Terceira rodada de 11/12 (ainda sem build; **mostrar prints ao dono antes de gerar qualquer EXE/site**):
 
 - **Transição 2D↔3D em tela cheia** (`66_screenfx.js`, `ScreenFx`): um filtro SVG pixeliza o `#stage` inteiro (menus, letras, HUD, tudo) e troca a visão no pico. Estilos em `VIEW_TRANSITIONS`: Aleatória, Pixelar, Linhas, Colunas, Retrô, Glitch, Mergulho, Clarão, Poeira. `ScreenFx.preview(estilo, p)` serve para testar quadros parados. `web/transitions3d.js` e o `switcher` antigo continuam no disco (não apague), mas a troca usa `ScreenFx`.
@@ -72,7 +105,9 @@ Ainda não feito: gerar o EXE 0.9.0 (aguarda aprovação dos prints), publicar o
 | `web/showroom3d.js` | Vitrine 3D da garagem e do lobby |
 | `web/smooth3d.js` | Formas suaves (casas, muros, pessoas, placas...) a partir da `spec` de cada modelo |
 | `web/posters3d.js`, `transitions3d.js` | Artes 3D das colunas de modo; transições 2D↔3D na pista |
-| `desktop/` | Casca Electron do EXE; abre `web/dist` |
+| `desktop-rs/` | **Casca atual do EXE: Rust + WebView2** (`wry`/`tao`). Embute o jogo-base de `web/dist` (sem `3d/`) e baixa o pacote 3D sob pedido |
+| `desktop/` | Casca Electron antiga (aposentada em 11/12/2026; mantida no projeto, não é mais usada na build) |
+| `web/pack3d.js` | Entrada do pacote 3D opcional (`dist/3d/pack.js`); `Pack3D` na seção `67_pack3d.js` do HTML decide quando baixar/carregar |
 
 Guardados a pedido, hoje **sem uso** (não apague): `web/materials3d.js`, `voxelGeometry` em `web/world3d.js`, `web/public/assets/kenney/`, `web/public/assets/quaternius/`, `assets/source/`.
 
@@ -97,7 +132,7 @@ node tools/test-3d.cjs; node tools/test-gameplay.cjs; node tools/test-race.cjs; 
 Gerar web e EXE (só depois da aprovação dos prints; roda todos os testes):
 
 ```powershell
-npm run build --prefix desktop
+node tools/build-exe.mjs
 ```
 
 Publicar o site (só quando o dono pedir):

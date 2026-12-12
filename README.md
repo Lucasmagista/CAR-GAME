@@ -35,10 +35,10 @@ As configurações têm cinco abas: **Som**, **Imagem**, **Direção**, **Corrid
 
 ```powershell
 cd 'H:\CAR GAME'
-npm run build --prefix desktop
+node tools/build-exe.mjs
 ```
 
-O comando gera `web/dist/` e `release/Dustline Rally 0.9.0.exe`. A pasta `release/win-unpacked/` contém a versão Windows sem instalador. O original anterior às alterações está em `Dustline Rally (Copy).original.html`.
+O comando gera `web/dist/` (jogo-base de 1 MB e, à parte, o pacote 3D em `web/dist/3d/`), roda os testes e compila `release/Dustline Rally 0.10.0.exe` com **Rust + WebView2** (cerca de 2 MB; o Electron de `desktop/` foi aposentado, mas a pasta continua no projeto). O 3D não vai dentro do programa: o jogo oferece "Baixar o 3D" quando o jogador escolhe 3D (o programa baixa de `lucasmagista.github.io/CAR-GAME/3d/` para `%LOCALAPPDATA%\Dustline Rally\pack3d`). Por isso o pacote precisa estar publicado no site (`node tools/publicar-pages.mjs --enviar`). Requer Rust (cargo) e o WebView2 Runtime, que já vem no Windows 10/11. O original anterior às alterações está em `Dustline Rally (Copy).original.html`.
 
 Para desenvolver somente a interface web, use `npm run dev --prefix web`; esse comando também sincroniza a fonte antes de iniciar o Vite.
 

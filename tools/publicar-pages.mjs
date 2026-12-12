@@ -21,7 +21,7 @@ const dist = given ? resolve(given.slice('--dist='.length)) : join(root, 'web', 
 const out = mkdtempSync(join(tmpdir(), 'dustline-pages-'));
 cpSync(dist, out, { recursive: true });
 
-if (!existsSync(join(out, 'assets', 'bmw', 'm4.glb'))) throw new Error('O BMW M4 não está na build; nada foi enviado.');
+if (!existsSync(join(out, '3d', 'assets', 'bmw', 'm4.glb'))) throw new Error('O BMW M4 não está na build; nada foi enviado.');
 writeFileSync(join(out, '.nojekyll'), '');
 
 if (!send) {
