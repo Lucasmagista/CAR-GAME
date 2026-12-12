@@ -30,6 +30,9 @@ if (!send) {
   const remote = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: root }).toString().trim();
   const git = (...args) => execFileSync('git', args, { cwd: out, stdio: 'inherit' });
   git('init', '-q', '-b', 'gh-pages');
+  // os bytes sobem exatamente como estão: sem trocar CRLF por LF (o manifesto do pacote 3D confere os tamanhos)
+  git('config', 'core.autocrlf', 'false');
+  writeFileSync(join(out, '.gitattributes'), '* -text\n');
   git('add', '-A');
   git('commit', '-q', '-m', 'Publica a versão web');
   git('push', '-f', remote, 'gh-pages'); // o ramo gh-pages guarda só o site compilado

@@ -121,7 +121,13 @@ fn pack_status() -> String {
 }
 
 fn http_get(url: &str) -> Result<ureq::Body, String> {
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(120))).build().into();
+    // o Windows já traz o TLS (SChannel): usa ele, que é o único compilado aqui
+    let tls = ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).build();
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(120)))
+        .tls_config(tls)
+        .build()
+        .into();
     agent.get(url).call().map(|r| r.into_body()).map_err(|e| e.to_string())
 }
 
@@ -205,7 +211,10 @@ fn main() {
                     let p = ipc_proxy.clone();
                     thread::spawn(move || {
                         let send = |s: String| { let _ = p.send_event(UserEvent::Js(s)); };
-                        match download_pack(|s| send(s)) {
+                        // um erro inesperado no download vira aviso na tela, nunca fecha o programa
+                        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| download_pack(|s| send(s))))
+                            .unwrap_or_else(|_| Err("erro inesperado ao baixar o pacote 3D".to_string()));
+                        match result {
                             Ok(()) => send(js_event(&pack_status().replacen("\"status\"", "\"done\"", 1))),
                             Err(e) => send(js_event(&serde_json::json!({ "type": "error", "msg": e }).to_string())),
                         }

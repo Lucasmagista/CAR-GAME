@@ -27,6 +27,6 @@ As texturas são baixadas por `tools/download-polyhaven-textures.py`.
 | Arquivo | Origem | Licença | Observação |
 | --- | --- | --- | --- |
 | `web/public/assets/cars-extra/ferrari.glb` | Exemplo do three.js (`examples/models/gltf/ferrari.glb`); o three.js credita o modelo a vicent091036 (Sketchfab 57bf6cc56931426e87494f554df1dab6) | **Licença não confirmada**: o Sketchfab não respondeu à consulta em 11/12/2026. Considerada CC BY (crédito obrigatório) até conferir; o desenho lembra uma Ferrari 458 e a malha tem o material `Ferrari_Yellow` | Carro **Corsa Spider** (`corsa`) |
-| `web/public/assets/cars-extra/CarConcept.glb` | Khronos glTF Sample Assets, CarConcept, Eric Chadwick / Darmstadt Graphics Group | CC BY 4.0 (consta no arquivo) | Carro **Aurora X1** (`aurora`); 11,8 MB com texturas |
+| `web/public/assets/cars-extra/CarConcept.glb` | Khronos glTF Sample Assets, CarConcept, Eric Chadwick / Darmstadt Graphics Group | CC BY 4.0 (consta no arquivo) | Carro **Aurora X1** (`aurora`); **modificado em 11/12/2026** (menos triângulos, texturas reduzidas a 1024 px em WebP e compressão Draco; 1,2 MB, o original de 11,8 MB está no histórico do git); a licença segue no arquivo |
 
 Baixados em 11/12/2026 com autorização do dono. Vão para o pacote 3D (`3d/assets/cars-extra`), não para o jogo-base.

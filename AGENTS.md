@@ -14,7 +14,13 @@ Este arquivo é o ponto de passagem entre quem trabalha no Dustline Rally. Leia 
 
 ## Estado em 11/12/2026 (versão 0.9.0)
 
-Oitava rodada de 11/12 (**pistas e modos novos; nada commitado; EXE ainda não gerado**):
+Nona rodada de 11/12 (**correção do EXE e Aurora mais leve; ver o que está commitado com `git status`**):
+
+- **Bug do EXE que fechava ao baixar o 3D:** o `ureq` 3 usa Rustls por padrão, mas só o `native-tls` está compilado; no endereço `https` do site ele dava `panic` e, com `panic = "abort"`, o programa inteiro fechava. Agora `download_pack` usa `TlsProvider::NativeTls`, o release usa `panic = "unwind"` e o download roda dentro de `catch_unwind` (erro vira aviso na tela). `tools/test-desktop.cjs` confere isso. O teste antigo usava `http` local e por isso não pegou: **teste o download também contra o site real** (abrir o EXE com `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` e `LOCALAPPDATA` temporário permite acionar `Pack3D.ensure()` por CDP).
+- **Tamanhos do pacote 3D no site:** o `core.autocrlf=true` do Windows trocava CRLF por LF ao criar o ramo `gh-pages`, e o `manifest.json` (tamanhos do disco) deixava de bater (`SOURCES.json` falhava no EXE). `tools/publicar-pages.mjs` agora desliga `autocrlf` e grava `.gitattributes` com `* -text` no ramo do site.
+- **Aurora X1 aliviada** com `gltf-transform` (instalado só numa pasta temporária, fora do projeto): 213 mil → 110 mil triângulos, texturas em WebP de até 1024 px, Draco; 11,8 MB → 1,2 MB. Nenhum nó nem material foi removido (nomes das rodas e das tintas intactos; o `strip` de `glbcars3d.js` continua tirando só em tempo de execução). O original está no histórico do git (commit 1e09509). Pacote 3D: 34 MB → 23,9 MB.
+
+Oitava rodada de 11/12 (**pistas e modos novos**):
 
 - **Campeonato de Corrida** (`Save.d.champ`, `CHAMP_ORDER` gp1..gp6, pontos `POINTS`, prêmio final `CHAMP_PRIZE`): botão no lobby da Corrida; guarda adversários e dificuldade ao começar; `settleRace` soma pontos e fecha o campeonato na 6ª prova (`out.champ`). Não usa variações nem eliminação.
 - **Eliminação** (`set.elim`, `race.elim`): sem voltas (laps = 99); a cada 20 s (primeira aos 30 s) sai o último; o jogador eliminado termina a corrida na posição correspondente. HUD mostra a contagem.
@@ -28,7 +34,7 @@ Sétima rodada de 11/12 (**dois carros novos em GLB; nada commitado; EXE ainda n
 
 - **Corsa Spider** (`corsa`, conversível V8, tração traseira, 34.000 CR) e **Aurora X1** (`aurora`, hipercarro de tração integral, 52.000 CR), com **nomes fictícios**. Os GLBs ficam em `web/public/assets/cars-extra/` (`ferrari.glb`, `CarConcept.glb`) e entram no **pacote 3D** (`finish-build.mjs`). Créditos e licenças em `assets/ASSETS.md` e em Configurações → Sobre. **A licença do `ferrari.glb` não foi confirmada** (o desenho lembra uma Ferrari 458; risco de marca/retirada no repositório público, a decidir pelo dono).
 - Carregador: `web/glbcars3d.js` (`CONFIG` por carro: materiais de tinta/faróis/lanternas e nomes das rodas). Carrega só quando o carro aparece (garagem/corrida); enquanto isso vale o modelo próprio de `cars3d.js` (`SHAPES.corsa/aurora`). `carsState()` em `bmw3d.js` invalida vitrine, pôsteres e pista quando um GLB termina de carregar. Carros com `heavy: 1` em `CARS` não entram como adversários da Corrida.
-- Pendente: aliviar os GLBs (Aurora tem ~213 mil triângulos e 11,8 MB; precisa de `gltf-transform` ou similar, que **não está instalado** — pedir OK antes de baixar), sons por carro, novas pistas/modos, campeonato de Corrida, pit stop.
+- Pendente: aliviar o `ferrari.glb` (a Aurora já foi aliviada na nona rodada), sons por carro, pit stop.
 
 Sexta rodada de 11/12 (**base: controle, gráficos por aparelho e plano online/lojas; nada commitado; o EXE aprovado ainda NÃO foi gerado, o build foi interrompido pelo dono**):
 

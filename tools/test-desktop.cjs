@@ -14,6 +14,8 @@ assert(main.includes('with_devtools(false)'), 'sem ferramentas de desenvolvedor 
 assert(main.includes('#[exclude = "3d/*"]'), 'o pacote 3D não vai embutido');
 assert(main.includes('lucasmagista.github.io/CAR-GAME/3d/'), 'o pacote 3D só baixa do site do jogo');
 assert(/#\[cfg\(debug_assertions\)\][\s\S]{0,80}DUSTLINE_PACK_URL/.test(main), 'trocar o endereço do pacote só vale em compilação de testes');
+assert(main.includes('TlsProvider::NativeTls'), 'o download https usa o TLS do Windows (sem isso o ureq dá panic e o programa fecha)');
+assert(main.includes('catch_unwind') && /panic\s*=\s*"unwind"/.test(cargo), 'erro no download vira aviso na tela e não fecha o programa');
 assert(fs.existsSync('desktop-rs/icon.ico'), 'ícone do programa');
 assert(fs.existsSync('web/dist/index.html'), 'rode npm run build --prefix web antes');
 const out = execFileSync('cargo', ['test', '--release', '--manifest-path', 'desktop-rs/Cargo.toml'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
