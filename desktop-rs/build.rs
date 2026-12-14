@@ -7,5 +7,7 @@ fn main() {
         res.set("FileDescription", "Dustline Rally");
         if let Err(e) = res.compile() { println!("cargo:warning=ícone do .exe não embutido: {e}"); }
     }
+    println!("cargo:rerun-if-changed=../web/dist/index.html");
+    println!("cargo:rerun-if-changed=../web/dist/sw.js");
     println!("cargo:rerun-if-changed=icon.ico");
 }

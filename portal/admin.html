@@ -1,0 +1,51 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Administração · Dustline Rally</title>
+<style>body{background:#10151b;color:#f4eee1;font:16px system-ui;max-width:720px;margin:6vh auto;padding:20px}section,form{background:#1c242c;padding:20px;margin:16px 0}label,input{display:block}input,button{font:inherit;padding:8px;margin:6px 0}input{width:90%}button{cursor:pointer}li{margin:10px 0}fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0;border:1px solid #536270}fieldset input{display:inline;width:auto;margin-right:8px}select,summary{padding:10px;font:inherit}button{border:0;background:#ffb049;color:#14171a;border-radius:4px;font-weight:bold}button:hover{background:#ffd18f}li{overflow-wrap:anywhere}textarea{box-sizing:border-box}#msg{position:sticky;bottom:0;background:#18252b;padding:12px}#msg:empty{display:none}</style>
+<h1>Administração do Dustline Rally</h1><form id="login"><label>Usuário<input name="name" required></label><label>Senha<input name="password" type="password" required></label><button>Entrar</button></form>
+<div id="panel" hidden><button id="exit">Sair</button><form id="links"><h2>Links da tela inicial</h2><label>Site<input type="url" name="site"></label><label>Doação<input type="url" name="donation"></label><button>Salvar links</button></form><section><h2>Contas dos jogadores</h2><ul id="players"></ul><form id="edit" hidden><h3 id="who"></h3>
+<label>Créditos<input id="credits" type="number" min="0" max="999999999" required></label>
+<label>Carro selecionado<select id="car"></select></label>
+<fieldset id="fleet"><legend>Carros disponíveis</legend></fieldset>
+<details><summary>Dados avançados da carreira</summary><textarea id="progress" rows="12" style="width:100%"></textarea></details><button>Salvar alterações no progresso</button></form></section></div><p role="status" id="msg"></p>
+<script>
+let token='';
+const models={pikku:'Pikku 1300',volpe:'BMW M4 Competition',tundra:'Tundra 4x4',kestrel:'Kestrel RS',sabre:'Sabre S4',hopper:'Dune Hopper',corsa:'Corsa Spider',aurora:'Aurora X1'};
+function renderCareer(doc){
+  credits.value=doc.credits;
+  car.replaceChildren();
+  fleet.querySelectorAll('label').forEach(label=>label.remove());
+  for(const [id,name] of Object.entries(models)){
+    car.add(new Option(name,id));
+    const label=document.createElement('label');
+    const check=document.createElement('input');
+    check.type='checkbox';
+    check.value=id;
+    check.checked=!!doc.owned[id] || id==='pikku';
+    check.disabled=id==='pikku';
+    label.append(check,name);
+    fleet.append(label);
+  }
+  car.value=doc.car;
+  progress.value=JSON.stringify(doc,null,2);
+}
+function updateFields(){
+  const doc=JSON.parse(progress.value);
+  doc.credits=Number(credits.value);
+  doc.car=car.value;
+  for(const check of fleet.querySelectorAll('input')){
+    if(check.checked)doc.owned[check.value]=1;
+    else delete doc.owned[check.value];
+  }
+  doc.owned[doc.car]=1;
+  renderCareer(doc);
+}
+for(const field of [credits,car,fleet])field.onchange=()=>run(updateFields);
+progress.onchange=()=>run(()=>renderCareer(JSON.parse(progress.value)));
+
+async function api(path,body){const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok)throw Error('Não foi possível concluir. Confira as credenciais, permissões e valores.');return r.json()}
+async function refresh(){const rows=await api('players');players.replaceChildren();for(const r of rows){const li=document.createElement('li');li.textContent=r.name+' · '+(r.saved?'com progresso salvo':'sem progresso salvo')+' ';if(!r.admin){const b=document.createElement('button');b.textContent=r.blocked?'Reativar':'Bloquear';b.onclick=()=>run(async()=>{await api('players',{name:r.name,blocked:!r.blocked});await refresh()});li.append(b)}if(r.saved){const e=document.createElement('button');e.textContent='Editar progresso';e.onclick=()=>run(async()=>{const doc=await api('player/'+r.name+'/progress');edit.dataset.player=r.name;who.textContent='Progresso de '+r.name;renderCareer(doc);edit.hidden=false});li.append(e)}players.append(li)}}
+async function run(fn){try{msg.textContent='';await fn()}catch(e){msg.textContent=e.message}}
+login.onsubmit=e=>{e.preventDefault();run(async()=>{const s=await api('login',Object.fromEntries(new FormData(login)));if(!s.admin)throw Error('Acesso reservado à administração.');token=s.token;await refresh();const l=await api('links');for(const k of Object.keys(l))links.elements[k].value=l[k];login.reset();login.hidden=true;panel.hidden=false})};
+edit.onsubmit=e=>{e.preventDefault();run(async()=>{if(!confirm('Aplicar as alterações ao progresso de '+edit.dataset.player+'?'))return;await api('player/'+edit.dataset.player+'/progress',JSON.parse(progress.value));edit.hidden=true;msg.textContent='Progresso atualizado.'})};
+links.onsubmit=e=>{e.preventDefault();run(async()=>{await api('links',Object.fromEntries(new FormData(links)));msg.textContent='Links atualizados.'})};exit.onclick=()=>run(async()=>{await api('logout',{});location.reload()});
+</script></html>
+

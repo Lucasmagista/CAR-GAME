@@ -1,4 +1,4 @@
-/* global getChunk, riverAt, lakeAt, trackQuery, SURF, ROADS, CS */
+/* global STEP, getChunk, riverAt, lakeAt, trackQuery, SURF, ROADS, CS */
 import * as THREE from 'three';
 
 // O chão 3D usa a mesma pintura do mapa 2D (pista, linhas, lagos, rios), com
@@ -55,6 +55,7 @@ export function createTerrain(scene, renderer) {
   const ice = new THREE.MeshStandardMaterial({ color: 0xcfe8f6, roughness: 0.1, metalness: 0.35, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
   const wood = new THREE.MeshStandardMaterial({ color: 0x7a5636, roughness: 0.85 });
   const stone = new THREE.MeshStandardMaterial({ color: 0x8d877b, roughness: 0.92 });
+  const kerbPaint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: THREE.DoubleSide });
 
   function preload() {
     if (loading) return loading;
@@ -78,6 +79,8 @@ export function createTerrain(scene, renderer) {
     const material = new THREE.MeshStandardMaterial({ map, roughness: 0.93, metalness: 0 });
     const uniforms = {
       uMask: { value: mask },
+      uCity: { value: world.theme.circuit?.city ? 1 : 0 },
+      uRoad: { value: new THREE.Vector3(world.theme.circuit ? 1 : 0, world.theme.field === 'rice' ? 1 : 0, world.stage.weather === 'rain' ? 1 : 0) },
       uDetailG: { value: white }, uNormalG: { value: flatNormal }, uMeanG: { value: 0.5 }, uStrG: { value: new THREE.Vector2(0, 0) },
       uDetailR: { value: white }, uNormalR: { value: flatNormal }, uMeanR: { value: 0.5 }, uStrR: { value: new THREE.Vector2(0, 0) },
     };
@@ -90,15 +93,64 @@ export function createTerrain(scene, renderer) {
         .replace('#include <common>', `#include <common>
           varying vec3 vGroundW;
           uniform sampler2D uMask, uDetailG, uNormalG, uDetailR, uNormalR;
-          uniform float uMeanG, uMeanR; uniform vec2 uStrG, uStrR;`)
+          uniform vec3 uRoad; uniform float uMeanG, uMeanR, uCity; uniform vec2 uStrG, uStrR;`)
         .replace('#include <map_fragment>', `#include <map_fragment>
-          float roadness = texture2D(uMask, vMapUv).r;
+          // Amostras com um texel compartilhado entre blocos.
+          vec4 route = texture2D(uMask, (vMapUv * ${CS + 2}.0 + 1.0) / ${CS + 4}.0);
+          float inside = route.r * 64.0 - 16.0;
+          float lateral = abs(route.g * 255.0 - 128.0) * 0.5;
+          float paved = route.b;
+          float roadness = smoothstep(-1.6, 1.6, inside);
+          float aa = clamp(fwidth(inside) * 0.65, 0.10, 1.2);
           vec2 uvG = vGroundW.xz / 34.0, uvR = vGroundW.xz / 21.0;
           float lumG = dot(texture2D(uDetailG, uvG).rgb, vec3(0.299, 0.587, 0.114)) / uMeanG;
           float lumR = dot(texture2D(uDetailR, uvR).rgb, vec3(0.299, 0.587, 0.114)) / uMeanR;
           float shadeG = mix(1.0, clamp(lumG, 0.35, 1.9), uStrG.x);
+          // Sample the same ground at a wider, rotated scale to break up visible repeats.
+          vec2 patchUV = mat2(0.8, -0.6, 0.6, 0.8) * uvG * 0.23;
+          float patchLight = dot(texture2D(uDetailG, patchUV).rgb, vec3(0.299, 0.587, 0.114)) / uMeanG;
+          shadeG *= mix(1.0, clamp(patchLight, 0.68, 1.32), 0.45 * uStrG.x);
+          vec2 macroUV = mat2(0.6, 0.8, -0.8, 0.6) * uvR * 0.27;
+          float mottling = dot(texture2D(uDetailR, macroUV).rgb, vec3(0.299,0.587,0.114)) / uMeanR;
           float shadeR = mix(1.0, clamp(lumR, 0.35, 1.9), uStrR.x);
+          shadeR *= 1.0 + clamp(mottling - 1.0, -0.5, 0.5) * 0.55 * uStrR.x;
+          float tracks = 1.0 - smoothstep(0.7, 3.8, abs(lateral - 0.30 * (inside + lateral)));
+          float asphalt = paved * smoothstep(-0.35, 0.5, inside);
+          // Conservar as marcas especiais do mapa, reconstruir só as faixas longitudinais.
+          vec3 tar = vec3(0.058,0.063,0.072) * (1.0 - tracks * (0.12 + uRoad.x * 0.18));
+          float shoulder = 1.0 - smoothstep(0.0, 1.65, inside);
+          tar = mix(tar, vec3(0.17,0.15,0.12), shoulder * 0.62);
+          // Depósito de poeira junto à margem e desgaste irregular da trajetória.
+          float grit = clamp(0.6*lumG + 0.4*mottling, 0.35, 1.65);
+          float dust = smoothstep(0.5,1.4,grit) * (1.0-smoothstep(1.0,7.0,inside));
+          tar = mix(tar, vec3(0.18,0.15,0.105), dust*0.56);
+          tar *= 1.0 - tracks * clamp(1.45-mottling,0.0,0.9)*0.24;
+          float side = 1.0 - smoothstep(0.68-aa, 0.68+aa, abs(inside - 2.4));
+          float dash = (1.0 - smoothstep(0.59-aa,0.59+aa,lateral)) * smoothstep(0.44,0.56,route.a) * (1.0-uRoad.x);
+          vec3 paint = mix(vec3(0.72,0.71,0.63), vec3(0.84,0.48,0.055), uRoad.y*dash);
+          tar = mix(tar, paint, max(side,dash) * clamp(lumR*0.66+0.30-dust*0.21,0.28,1.0));
+          float keep = smoothstep(0.11,0.34,diffuseColor.r) * smoothstep(4.0,5.5,inside);
+          keep *= mix(smoothstep(1.6,2.8,lateral),1.0,uRoad.x);
+          diffuseColor.rgb = mix(diffuseColor.rgb, tar, asphalt * (1.0-keep));
+          if (uCity > 0.5) {
+            // Passeio em placas de concreto, com juntas suavizadas à distância.
+            vec2 slab = vGroundW.xz / vec2(5.0,3.2);
+            slab.x += 0.5 * mod(floor(slab.y),2.0);
+            vec2 seam = abs(fract(slab+0.5)-0.5);
+            float line = min(seam.x,seam.y);
+            float tile = smoothstep(0.0,0.036+min(0.12,fwidth(line)),line);
+            float walk = smoothstep(5.6,6.6,-inside)*(1.0-smoothstep(13.0,15.5,-inside));
+            vec3 paving = vec3(0.21,0.215,0.23)*(0.61+0.39*tile);
+            paving *= 0.87 + 0.13*clamp(mottling,0.55,1.6);
+            diffuseColor.rgb = mix(diffuseColor.rgb,paving,walk);
+            shadeG = mix(shadeG,1.0,walk*0.84);
+            float channel = 1.0-smoothstep(0.18,0.32+aa,abs(inside-0.85));
+            diffuseColor.rgb *= 1.0-0.48*channel*asphalt;
+          }
+          shadeR *= 1.0 - asphalt * uRoad.z * 0.27;
           diffuseColor.rgb *= mix(shadeG, shadeR, roadness);`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, mix(0.81,0.37,uRoad.z) - 0.09*tracks + 0.09*clamp(mottling-1.0,-1.0,1.0), asphalt);`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
           {
             vec3 ng = texture2D(uNormalG, uvG).xyz * 2.0 - 1.0;
@@ -113,23 +165,35 @@ export function createTerrain(scene, renderer) {
 
   // Máscara onde há pista: decide qual textura fina usar em cada ponto.
   function roadMask(W, cx, cy) {
-    const n = 64, scale = n / CS, c = document.createElement('canvas'); c.width = c.height = n;
-    const g = c.getContext('2d');
-    g.fillStyle = '#000'; g.fillRect(0, 0, n, n);
-    g.strokeStyle = '#fff'; g.lineCap = 'round';
     const t = W.track, x0 = cx * CS, y0 = cy * CS;
-    let surf = -1, best = 1e18;
-    for (let i = 0; i < t.n - 3; i += 3) {
-      const x = t.x[i], y = t.y[i];
-      const d = (x - x0 - CS / 2) ** 2 + (y - y0 - CS / 2) ** 2;
-      if (d < best) { best = d; surf = t.surf[i]; }
-      if (x < x0 - 70 || x > x0 + CS + 70 || y < y0 - 70 || y > y0 + CS + 70) continue;
-      g.lineWidth = t.w[i] * 2 * scale;
-      g.beginPath(); g.moveTo((x - x0) * scale, (y - y0) * scale); g.lineTo((t.x[i + 3] - x0) * scale, (t.y[i + 3] - y0) * scale); g.stroke();
+    const n = CS / 2 + 2, data = new Uint8Array(n * n * 4);
+    let surf = 1, best = Infinity, near = false;
+    for (let i = 0; i < t.n; i += 3) {
+      const dx = t.x[i] - x0 - CS / 2, dy = t.y[i] - y0 - CS / 2;
+      const reach = CS / 2 + t.w[i] + 12;
+      if (Math.abs(dx) <= reach && Math.abs(dy) <= reach) near = true;
+      if (dx*dx + dy*dy < best) { best = dx*dx + dy*dy; surf = t.surf[i]; }
     }
-    const texture = new THREE.CanvasTexture(c);
-    texture.flipY = false;
-    return { texture, surf: surf < 0 ? 1 : surf };
+    if (near) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const q = trackQuery(t, x0 + 2*x - 1, y0 + 2*y - 1, query);
+      if (q.i < 0) continue;
+      const edge = t.w[q.i] - q.ad;
+      if (edge < -16) continue;
+      const k = (y*n + x)*4;
+      data[k] = Math.min(255, Math.round((edge + 16) * 255 / 64));
+      data[k+1] = Math.max(0, Math.min(255, Math.round(128 + q.d * 2)));
+      if (t.surf[q.i] !== 0) continue;
+      // A pintura original tem prioridade nas pontes, parciais e bandeiradas.
+      if (Math.abs(q.fi - t.startI + 0.8) < 1.6 || Math.abs(q.fi - t.finishI + 0.8) < 1.6 ||
+          t.splits.some(i => Math.abs(q.fi-i) < 1.4) ||
+          W.rivers.some(rv => rv.bridge && Math.abs(q.fi - rv.mark.i) < rv.span + 1)) continue;
+      data[k+2] = 255;
+      data[k+3] = Math.round(127.5 + 127.5 * Math.sin(q.fi * STEP * Math.PI / 13));
+    }
+    const texture = new THREE.DataTexture(data, n, n);
+    texture.minFilter = texture.magFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+    return { texture, surf };
   }
 
   const query = { i: -1, fi: 0, d: 0, ad: 1e9 };
@@ -224,9 +288,53 @@ export function createTerrain(scene, renderer) {
     group.add(m);
   }
 
+  // Perfil baixo de concreto, com juntas a cada 7 unidades, como a pintura do mapa.
+  function buildKerbs(W, group) {
+    if (!W.theme.kerbs) return;
+    const t = W.track, profile = [[-0.12,0.045],[0.8,0.32],[4.9,0.45],[5.5,0.04]];
+    const paint = [new THREE.Color(0xf0ede4), new THREE.Color(0xd9372e)];
+    const positions = [], colors = [], indices = [];
+    function row(i, f, side, color, joint) {
+      const a = t.a[i], b = t.a[i+1];
+      for (const [offset, height] of profile) {
+        const w0 = side*(t.w[i]+offset), w1 = side*(t.w[i+1]+offset);
+        const x = (t.x[i]-Math.sin(a)*w0)*(1-f) + (t.x[i+1]-Math.sin(b)*w1)*f;
+        const z = (t.y[i]+Math.cos(a)*w0)*(1-f) + (t.y[i+1]+Math.cos(b)*w1)*f;
+        positions.push(x, height * (joint ? 0.68 : 1), z);
+        const k = (joint ? 0.48 : 1) * (offset > 4 ? 0.78 : 1);
+        colors.push(color.r*k, color.g*k, color.b*k);
+      }
+    }
+    for (let i = 0; i < t.n-1; i++) {
+      if (t.surf[i] !== 0 || Math.abs(t.k[i]) <= 1/90 ||
+          W.rivers.some(rv => rv.bridge && Math.abs(i-rv.mark.i) <= rv.span)) continue;
+      for (let d = i*STEP; d < (i+1)*STEP;) {
+        const slab = Math.floor(d/7), phase = d%7;
+        const end = Math.min((i+1)*STEP, slab*7 + (phase < 1 ? 1 : phase < 6 ? 6 : 7));
+        for (const side of [-1,1]) {
+          const p = positions.length/3;
+          row(i, d/STEP-i, side, paint[slab%2], phase === 0);
+          row(i, end/STEP-i, side, paint[slab%2], end%7 === 0);
+          for (let j=p; j<p+3; j++) indices.push(j,j+4,j+1, j+1,j+4,j+5);
+        }
+        d = end;
+      }
+    }
+    if (!indices.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors,3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, kerbPaint);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+
   // Rios, pontes e guarda-corpos são montados uma vez por especial.
   function buildExtras(W) {
     const group = new THREE.Group(); root.add(group);
+    buildKerbs(W, group);
     for (const rv of W.rivers) {
       const positions = [], uvs = [], indices = [];
       for (let i = 0; i < rv.n; i++) {

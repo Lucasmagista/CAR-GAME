@@ -1,4 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.screen.welcome{justify-content:center;align-items:flex-start;padding:5vw;box-sizing:border-box;background:linear-gradient(90deg,#091118ef,rgba(9,17,24,.65) 38%,transparent 82%);overflow:auto}.welcome-inner{display:grid;gap:12px;max-width:90vw}.welcome h1{font:900 clamp(38px,8vw,96px)/.95 var(--disp);margin:0 0 18px;text-transform:uppercase;color:var(--paper)}.welcome em{display:block;color:var(--hot)}.welcome nav{display:flex;gap:16px;margin-top:8px;font-weight:700;color:white}.welcome a{color:inherit}.welcome a[aria-disabled]{opacity:.75}.account{max-width:480px;margin:20px auto;padding:20px}.account label,.account input{display:block}.account input{margin:6px 0 12px;padding:10px;width:100%;box-sizing:border-box}.account .btn{margin:4px}
+</style></head><body>
 <title>Dustline Rally</title>
 <meta name="theme-color" content="#11131a">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -356,7 +357,7 @@ input[type=range]{width:180px;accent-color:var(--hot);height:32px}
 #h-gap{margin-top:3px;min-height:12px;white-space:nowrap}
 #h-lap{margin:2px 0 1px;color:var(--sun);white-space:nowrap}
 #h-drift{margin:2px 0 1px;color:#7be04a;white-space:nowrap}
-@media (max-width:420px){#hud.gp #h-reset{top:calc(var(--st) + 168px)}#hud.gp #h-map{top:calc(var(--st) + 214px)}}
+@media (max-width:420px){#hud.gp #h-reset{top:calc(var(--st) + 168px)}}
 
 .seg.wrapseg{flex-wrap:wrap;max-width:440px;justify-content:flex-end}
 
@@ -369,7 +370,7 @@ input[type=range]{width:180px;accent-color:var(--hot);height:32px}
 .rtime .sub{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;font-weight:700;font-size:16px}
 .chip{font-family:var(--disp);font-weight:800;font-size:20px;line-height:1;padding:4px 9px 5px;border-radius:2px;background:#15171c;color:var(--paper);text-transform:uppercase;display:inline-flex;gap:6px;align-items:center}
 .chip.good{background:var(--good);color:#06240f}.chip.bad{background:var(--bad);color:#2a0606}.chip.gold{background:var(--gold);color:#2a1f00}.chip.silver{background:var(--silver);color:#1a1d21}.chip.bronze{background:var(--bronze);color:#241304}
-.pay{padding:10px 14px}.pay div{display:flex;justify-content:space-between;font-weight:600;padding:4px 0}.pay div:last-child{border-top:1px solid var(--line);margin-top:4px;padding-top:8px;font-family:var(--disp);font-weight:800;font-size:24px;color:var(--sun)}
+.pay{padding:10px 14px}.pay div{display:flex;justify-content:space-between;font-weight:600;padding:4px 0}.pay h3{margin:0 0 6px;color:var(--sun)}.pay div{gap:10px}.pay .num{white-space:nowrap}.pay .balance{font-size:14px;color:var(--mute)}.pay .earned{border-top:1px solid var(--line);margin-top:4px;padding-top:8px;font-family:var(--disp);font-weight:800;font-size:24px;color:var(--sun)}
 .news{padding:12px 14px;font-weight:700;font-size:17px;border-left:0;background:var(--sun);color:#221a00;border-radius:3px}
 .acts{display:flex;gap:10px;flex-wrap:wrap}.acts .btn{flex:1 1 140px}
 
@@ -409,12 +410,44 @@ input[type=range]{width:180px;accent-color:var(--hot);height:32px}
 #h-view{pointer-events:auto;position:absolute;right:var(--gr);top:calc(var(--st) + 214px);width:84px}
 #h-view button{flex:1;min-width:0}
 @media (max-width:420px){#hud #h-view{top:calc(var(--st) + 262px)}#hud.gp #h-view{top:calc(var(--st) + 304px)}}
-#h-map{position:absolute;right:var(--gr);top:calc(var(--st) + 124px);width:84px;height:84px;background:rgba(13,15,21,.5);border-radius:4px}
+#map-toggle{--size:clamp(112px,18vh,164px);position:absolute;left:var(--gl);bottom:calc(var(--sb) + 18px);width:var(--size);display:block;pointer-events:auto;touch-action:manipulation;padding:0;overflow:hidden;border:1px solid #ffffff38;border-radius:8px;background:linear-gradient(150deg,#182230df,#0a0e17bf);color:#fff;box-shadow:0 4px 14px #0003}
+#map-toggle[hidden]{display:none}
+#map-toggle[aria-expanded=true]{--size:min(33vw,43vh,350px);background:#101724ed}
+#h-map{display:block;width:100%;height:auto}
+#map-toggle .map-bar{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:3px 7px;height:25px;border-top:1px solid #ffffff24;background:#080d16a8;font:700 11px var(--body);letter-spacing:.06em}
+#map-toggle .map-key{color:var(--sun);font-size:12px}
+#map-toggle .map-key:before{content:"M  "}
+body.padon #map-toggle .map-key:before{content:"LB  "}
+#hud.tapping #map-toggle .map-key:before{content:""}
+#hud.tapping #map-toggle{bottom:calc(var(--sb) + 132px)}
+@media(max-width:600px){#map-toggle{--size:96px}#map-toggle[aria-expanded=true]{--size:min(45vw,30vh)}}
+@media(max-height:480px){
+ #map-toggle{--size:84px}
+ #map-toggle[aria-expanded=true]{--size:min(29vw,40vh)}
+ #hud.tapping #map-toggle{bottom:calc(var(--sb) + 102px)}
+ #map-toggle .map-bar{height:20px;font-size:9px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #hud #h-tl{max-width:148px;box-sizing:border-box}
+ #hud #h-ss,#hud #h-gap,#hud #h-lap,#hud #h-drift{font-size:9px;white-space:normal;line-height:1.25}
+ #hud #h-place b,#hud #h-time{font-size:30px}
+ #hud #h-delta{font-size:15px}
+ #hud.gp.tapping #map-toggle{left:calc(var(--gl) + 156px);bottom:auto;top:calc(var(--st) + 14px);--size:82px}
+ #hud.gp.tapping #map-toggle[aria-expanded=true]{--size:clamp(100px,21vw,36vh)}
+ #hud:not(.gp).tapping #map-toggle{--size:min(84px,21vh)}
+ #hud:not(.gp).tapping #map-toggle[aria-expanded=true]{--size:clamp(90px,calc(100vh - 246px),32vh)}
+}
+@media(max-height:360px) and (orientation:landscape){
+ #hud:not(.gp).tapping #map-toggle{bottom:calc(var(--sb) + 98px)}
+ #hud:not(.gp).tapping #map-toggle[aria-expanded=true]{--size:clamp(86px,calc(100vh - 229px),34vh)}
+ #hud:not(.tapping) #map-toggle[aria-expanded=true]{--size:38vh}
+}
 #h-notes{position:absolute;left:50%;top:calc(var(--st) + 18px);transform:translateX(-50%);display:flex;gap:6px;align-items:flex-start}
 .pn{background:rgba(13,15,21,.82);border-radius:4px;border:2px solid var(--c,#fff);color:var(--c,#fff);display:flex;align-items:center;gap:4px;padding:3px 10px 3px 4px;font-family:var(--disp);font-weight:900;font-size:34px;line-height:1;text-transform:uppercase;white-space:nowrap}
 .pn svg{width:44px;height:44px;flex:none}
 .pn small{font-family:var(--pix);font-size:9px;font-weight:400;display:block;color:var(--paper);letter-spacing:.04em}
 .pn.nx{transform:scale(.72);transform-origin:left top;opacity:.75}
+.pace-current{display:grid;justify-items:start;align-content:start}#h-note-distance{padding:3px 8px;background:#17202a;color:#fff;font:700 13px var(--disp);font-variant-numeric:tabular-nums;border-left:3px solid var(--sun)}
 #h-count{position:absolute;left:0;right:0;top:26%;text-align:center;font-family:var(--disp);font-weight:900;font-size:clamp(120px,40vw,240px);line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.35)}
 #h-count.go{color:var(--good)}
 #h-count.pop{animation:pop .5s ease-out}
@@ -438,9 +471,9 @@ input[type=range]{width:180px;accent-color:var(--hot);height:32px}
 #touch.auto #t-gas{display:none}
 #touch.auto #t-brake{right:calc(var(--gr) + 2px);width:96px;height:96px}
 #touch.auto #t-hb{right:calc(var(--gr) + 15px);bottom:calc(var(--sb) + 138px)}
-@media (max-height:480px){.tb{width:76px;height:76px}#t-right{left:calc(var(--gl) + 88px)}#t-brake{right:calc(var(--gr) + 88px);bottom:calc(var(--sb) + 18px)}#t-gas,#t-left,#t-right{bottom:calc(var(--sb) + 18px)}#t-hb{right:calc(var(--gr) + 94px);bottom:calc(var(--sb) + 104px);width:64px;height:64px}#touch.auto #t-brake{width:84px;height:84px;bottom:calc(var(--sb) + 18px)}#touch.auto #t-hb{right:calc(var(--gr) + 12px);bottom:calc(var(--sb) + 112px)}#h-map{display:none}}
+@media (max-height:480px){.tb{width:76px;height:76px}#t-right{left:calc(var(--gl) + 88px)}#t-brake{right:calc(var(--gr) + 88px);bottom:calc(var(--sb) + 18px)}#t-gas,#t-left,#t-right{bottom:calc(var(--sb) + 18px)}#t-hb{right:calc(var(--gr) + 94px);bottom:calc(var(--sb) + 104px);width:64px;height:64px}#touch.auto #t-brake{width:84px;height:84px;bottom:calc(var(--sb) + 18px)}#touch.auto #t-hb{right:calc(var(--gr) + 12px);bottom:calc(var(--sb) + 112px)}}
 @media (max-width:420px){#touch:not(.auto) .tb{width:78px;height:78px}#touch:not(.auto) #t-right{left:calc(var(--gl) + 84px)}#touch:not(.auto) #t-brake{right:calc(var(--gr) + 86px)}#touch:not(.auto) #t-hb{right:calc(var(--gr) + 92px);bottom:calc(var(--sb) + 118px);width:66px;height:66px}}
-@media (max-width:420px){#h-time,#h-speed{font-size:34px}.pn{font-size:28px}.pn svg{width:36px;height:36px}#h-notes{top:calc(var(--st) + 112px)}#h-reset{right:auto;left:var(--gl);top:calc(var(--st) + 112px);height:40px}#h-map{top:calc(var(--st) + 172px)}}
+@media (max-width:420px){#h-time,#h-speed{font-size:34px}.pn{font-size:28px}.pn svg{width:36px;height:36px}#h-notes{top:calc(var(--st) + 112px)}#h-reset{right:auto;left:var(--gl);top:calc(var(--st) + 112px);height:40px}}
 @media (max-height:480px) and (orientation:landscape){.rtime .big{font-size:56px}.rtime{padding:8px 14px 10px}}
 @media (prefers-reduced-motion:reduce){#h-count.pop{animation:none}}
 </style>
@@ -452,7 +485,10 @@ input[type=range]{width:180px;accent-color:var(--hot);height:32px}
     <div id="h-tr" class="hbox"><div id="h-speed">0</div><div class="pix u"><span id="h-gear">1</span><span id="h-unit">km/h</span></div></div>
     <button id="h-pause" aria-label="Pausar"><i></i></button>
     <button id="h-reset">Recolocar</button>
-    <canvas id="h-map" width="84" height="84"></canvas>
+    <button id="map-toggle" aria-expanded="false" aria-label="Ampliar mapa" aria-keyshortcuts="M">
+      <canvas id="h-map" width="304" height="304" aria-hidden="true"></canvas>
+      <span class="map-bar"><span id="map-label">MAPA</span><span class="map-key" id="map-action">＋</span></span>
+    </button>
     <div id="h-fps" class="pix num" hidden></div>
     <div id="h-notes"></div>
     <div id="h-count" hidden></div>
@@ -2809,17 +2845,21 @@ function stepCar(run, car, inp, dt, fx) {
     // sideways grip
     const loose = su.dust || S.surf === SURF.ice ? 1 : (run.wet ? 0.5 : 0);
     let latMax = 640 * lat * sp.grip * gripAtSpeed(Math.abs(vf), loose);
+    // Em corrida, limitar a rotação pela aderência disponível antes de soltar a traseira.
+    // Piloto e adversários usam os mesmos pneus. O freio de mão mantém o comportamento livre.
+    const racing = (run.mode === 'gp' || run.mode === 'rival') && !car.hb && S.on;
+    if (racing) latMax *= 1.12;
     if (car.hb) latMax *= 0.3;
     // once the tyres let go they hold less than they did just before: a slide carries on until the car slows or straightens
-    const stiff = (1.8 + 9 * lat * lat) * gripAtSpeed(Math.abs(vf), loose);
+    const stiff = (racing ? 15 + 25 * lat : 1.8 + 9 * lat * lat) * gripAtSpeed(Math.abs(vf), loose);
     car.slide = clamp((car.slide || 0) + (Math.abs(vl) * stiff > latMax ? 4 : -2.5) * dt, 0, 1);
-    latMax *= 1 - (0.14 + 0.14 * loose) * car.slide;
+    latMax *= 1 - (racing ? 0.04 : 0.14 + 0.14 * loose) * car.slide;
     // power on with the wheel turned pushes the car wide on loose ground
     latMax *= 1 - 0.14 * loose * car.thr * clamp(Math.abs(car.steer) * 2, 0, 1);
     // braking with the wheel turned unloads the tail: it steps out and the car skids round, more the harder you turn
     const trail = car.brk > 0 && !car.hb ? car.brk * (car.bite || 0) * clamp(Math.abs(car.steer) * 1.4, 0, 1) * clamp((Math.abs(vf) - 50) / 70, 0, 1) : 0;
-    latMax *= 1 - (tr.loop ? 0.32 : 0.5) * trail;
-    if (sp.drive === 'rwd') latMax *= 1 - (tr.loop ? 0.1 : 0.22) * car.thr * clamp(Math.abs(car.steer) * 2, 0, 1);
+    latMax *= 1 - (racing ? 0.12 : tr.loop ? 0.32 : 0.5) * trail;
+    if (sp.drive === 'rwd') latMax *= 1 - (racing ? 0.025 : tr.loop ? 0.1 : 0.22) * car.thr * clamp(Math.abs(car.steer) * 2, 0, 1);
     // the tyres need a slip angle to turn the car: the body points into the corner and the car drifts a little, more on loose ground
     const dv = clamp(-vl * Math.min(1, stiff * dt), -latMax * dt, latMax * dt);
     // gripping tyres bend the car's path without costing much speed; only a real slide scrubs it off
@@ -2834,8 +2874,12 @@ function stepCar(run, car, inp, dt, fx) {
     yawMax *= 1 + 0.3 * trail;
     yawMax *= 1 + 0.15 * loose; // loose ground lets the tail come round
     if (sp.drive === 'fwd' && car.thr > 0.5) yawMax *= 0.93;
-    const wt = car.steer * yawMax * (vf >= -1 ? 1 : -1);
-    car.w += (wt - car.w) * Math.min(1, (13 - 5 * loose) * dt); // on loose ground the car is slower to start and to stop turning
+    let wt = car.steer * yawMax * (vf >= -1 ? 1 : -1);
+    if (racing) {
+      const limit = 0.93 * latMax / Math.max(av, 1);
+      wt = clamp(wt, -limit, limit);
+    }
+    car.w += (wt - car.w) * Math.min(1, (racing ? (Math.abs(wt) < Math.abs(car.w) ? 20 : 14) : 13 - 5 * loose) * dt); // on loose ground the car is slower to start and to stop turning
     if (Math.abs(car.steer) < 0.15 && av > 40 && car.slip > 6) car.w += clamp(Math.atan2(vl, av), -0.6, 0.6) * 2.2 * dt * (0.4 + lat); // self-straighten
     car.a += car.w * dt;
     // bumps
@@ -3019,7 +3063,9 @@ function stepRun(run, inp, fx) {
 const _bp = { x: 0, y: 0, a: 0 };
 // a full-lock press from a key or button is softened at speed, so a tap is a small correction. Nothing steers for the player.
 function softenSteer(run, inp) {
-  if (Math.abs(inp.steer) === 1 && run.state === 'run') inp.steer *= 1 - 0.3 * clamp(run.car.speed / 260, 0, 1);
+  if (run.state !== 'run') return;
+  const lock = Math.abs(inp.steer);
+  inp.steer *= 1 - 0.3 * lock * lock * clamp(run.car.speed / 260, 0, 1);
 }
 // tyres give up some of their bite at speed, so a fast corner makes the car run wide and slide
 function gripAtSpeed(v, loose) { return 1 - (0.3 + 0.16 * (loose || 0)) * smooth(clamp((v - 90) / 170, 0, 1)); }
@@ -3109,8 +3155,13 @@ const GP_LEVELS = [ // skill: do adversário mais rápido ao mais lento. catchUp
   { name: 'Normal', skill: [0.9, 0.72], catchUp: 0.09, pay: 1 },
   { name: 'Difícil', skill: [1.04, 0.88], catchUp: 0.04, pay: 1.4 },
 ];
-const GP_PRIZE = [600, 420, 300, 220, 160, 120, 90, 70];
-const GP_FIRST_WIN = 800;
+const GP_PRIZE = [1000, 680, 480, 340, 260, 200, 150, 110];
+const GP_FIRST_WIN = 1200, CLEAN_PAY = 200, STAGE_PAY = 250;
+const STAGE_PODIUM = [500, 300, 180], SEASON_PAY = [12000, 8500, 6000, 4000, 3200, 2600, 2200, 1800];
+function gpPayout(pos, level, rivals) {
+  const factor = 1 + (rivals - 3) * 0.075;
+  return Math.round(GP_PRIZE[pos - 1] * GP_LEVELS[level].pay * factor / 10) * 10;
+}
 const GP_NOFX = { lap() { }, land() { }, jump() { }, splash() { }, knock() { }, crash() { }, beep() { }, split() { }, finish() { }, msg() { } };
 
 // Grid em duas colunas, logo atrás da linha de largada. k = 0 é a pole.
@@ -3936,8 +3987,8 @@ for (const side of ['l','r']) for (let n=1;n<=6;n++) {
 // ---------- saved progress and championship rules ----------
 const SAVE_KEY = 'dustline.save.v1', GHOST_KEY = 'dustline.ghost.', BACKUP_KEY = 'dustline.save.backup.v1';
 const MEDAL_NAMES = ['', 'Bronze', 'Prata', 'Ouro'];
-const MEDAL_PAY = [0, 300, 700, 1200];
-const RALLY_PAY = [3000, 2200, 1600, 1100, 800, 400, 200, 100];
+const MEDAL_PAY = [0, 400, 900, 1600];
+const RALLY_PAY = [4200, 2900, 2000, 1400, 1000, 650, 400, 250];
 const UNLOCK_POS = 5;
 function defaultSave() {
   return {
@@ -4161,8 +4212,16 @@ function bankRun(run) {
   const posBefore = rallyPos(c), seasonBefore = seasonBoard();
   const out = { t, prev: prev ? prev.t : null, newBest: !prev || t < prev.t, medal: medalFor(stage, t), pay: [], credits: 0, unlockedNext: false };
   const add = (label, n) => { if (n > 0) { out.pay.push([label, n]); out.credits += n; } };
-  add('Stage finished', 150);
-  if (run.hits === 0 && run.resets === 0) add('Clean run', 100);
+  out.board = stageBoard(stage, t);
+  out.stagePos = out.board.find(r => r.you).pos;
+  add('Stage finished', STAGE_PAY);
+  if (out.stagePos <= 3) add('Pódio da etapa · ' + out.stagePos + 'º lugar', STAGE_PODIUM[out.stagePos - 1]);
+  if (prev && prev.t - t >= 0.1) add('Recorde pessoal', 150);
+  if (seasonResult && d.season.cursor === STAGES.length) {
+    const pos = seasonPointsBoard().pos;
+    add('Temporada · ' + pos + 'º lugar', SEASON_PAY[pos - 1]);
+  }
+  if (run.hits === 0 && run.resets === 0) add('Clean run', CLEAN_PAY);
   const paid = d.paidMedal[stage.id] || 0;
   if (out.medal > paid) { add('Medalha de ' + MEDAL_NAMES[out.medal].toLowerCase(), MEDAL_PAY[out.medal] - MEDAL_PAY[paid]); d.paidMedal[stage.id] = out.medal; }
   const nextWasOpen = unlocked(stage.ci + 1);
@@ -4183,8 +4242,6 @@ function bankRun(run) {
   d.credits += out.credits;
   d.stats.runs++; d.stats.dist += run.W.track.length / 7.5 / 1000; d.stats.air += run.airT; d.stats.hits += run.hits; d.stats.time += t;
   Save.store();
-  out.board = stageBoard(stage, t);
-  out.stagePos = out.board.find(r => r.you).pos;
   out.seasonResult = seasonResult;
   out.seasonNext = seasonResult ? seasonNext() : null;
   return out;
@@ -4193,7 +4250,7 @@ function bankRun(run) {
 // Corrida contra adversários: paga por posição e guarda a melhor colocação por etapa.
 // Não mexe em recordes, medalhas nem na temporada.
 // Campeonato de Corrida: as seis provas em ordem, com os mesmos pontos da temporada
-const CHAMP_ORDER = ['gp1', 'gp2', 'gp3', 'gp4', 'gp5', 'gp6'], CHAMP_PRIZE = [4000, 2400, 1400];
+const CHAMP_ORDER = ['gp1', 'gp2', 'gp3', 'gp4', 'gp5', 'gp6'], CHAMP_PRIZE = [6500, 4200, 2800, 1600, 1200, 900, 700, 500];
 function champBoard() {
   const c = Save.d.champ, n = GP_SIZES[c.size] || 5, rows = [];
   for (let k = 0; k < n; k++) rows.push({ name: RIVALS[k].name, flag: RIVALS[k].flag, pts: c.pts[RIVALS[k].name] || 0 });
@@ -4215,7 +4272,9 @@ function settleRace(run) {
   board.forEach(r => r.gap = r.t - board[0].t);
   const out = { race: true, t: run.gpTime, pos, field: board.length, board, pay: [], credits: 0, level: race.level, laps: run.laps, bestLap: run.bestLap, elim: !!race.elim };
   const add = (label, n) => { out.pay.push([label, n]); out.credits += n; };
-  add(pos + 'º lugar · ' + GP_LEVELS[race.level].name, Math.round(GP_PRIZE[pos - 1] * GP_LEVELS[race.level].pay / 10) * 10);
+  add(pos + 'º lugar · ' + GP_LEVELS[race.level].name, gpPayout(pos, race.level, board.length - 1));
+  if (!run.elim && !run.hits && !run.resets && !run.penalty) add('Corrida limpa', CLEAN_PAY);
+  if (race.elim && pos === 1) add('Vitória por eliminação', 300);
   const best = d.gp[stage.id];
   out.newBest = !best || pos < best;
   if (pos === 1 && best !== 1) add('Primeira vitória na etapa', GP_FIRST_WIN);
@@ -4240,8 +4299,11 @@ function settleRace(run) {
 
 // Training uses the full stage simulation but never updates career progress.
 function settleRun(run) {
-  if (run.mode === 'gp') return settleRace(run);
-  if (run.mode !== 'practice') return bankRun(run);
+  if (run.mode !== 'practice') {
+    // Uma única liquidação mesmo se a interface reapresentar a chegada.
+    if (!run.receipt) run.receipt = run.mode === 'gp' ? settleRace(run) : bankRun(run);
+    return run.receipt;
+  }
   const stage = run.W.stage, saved = stage.extra ? Save.d.pt[stage.id] : (Save.d.best[stage.id] && Save.d.best[stage.id].t);
   if (!Save.d.drift) Save.d.drift = {};
   const out = {
@@ -4802,6 +4864,10 @@ const UI = (() => {
   const keys = {}, tb = { left: 0, right: 0, brake: 0, gas: 0, hb: 0 };
   const set = () => Save.d.set;
   const fmtCr = (n) => Math.round(n).toLocaleString('pt-BR');
+  const prizePanel = o => '<div class="panel pay"><h3>Premiação</h3>' +
+    o.pay.map(([name, value]) => '<div><span>' + name + '</span><span class="num">+' + fmtCr(value) + '</span></div>').join('') +
+    '<div class="earned"><span>Total recebido</span><span class="num">+' + fmtCr(o.credits) + ' CR</span></div>' +
+    '<div class="balance"><span>Saldo atual</span><span class="num">' + fmtCr(Save.d.credits) + ' CR</span></div></div>';
   const ICON_BACK = '<svg viewBox="0 0 24 24"><path d="M15 4 6 12l9 8" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
   const ICON_FWD = '<svg viewBox="0 0 24 24"><path d="M9 4l9 8-9 8" fill="none" stroke="currentColor" stroke-width="3"/></svg>';
   const flagBand = (id) => { const f = FLAGS[id]; let cols = f[0].slice(); if (f[2] != null && cols.length < 3) cols = cols.length === 1 ? [cols[0], f[2], cols[0]] : [cols[0], f[2], cols[1]]; return cols.map(c => '<i style="background:' + cssCol(c) + '"></i>').join(''); };
@@ -4867,17 +4933,39 @@ const UI = (() => {
   const boardRows = (rows, timeFmt) => '<table class="board"><tbody>' + rows.map(r => '<tr class="' + (r.you ? 'you' : '') + '"><td>' + r.pos + '</td><td>' + (r.flag ? '<span class="fl">' + flagBand(r.flag) + '</span>' : '<span class="fl"><i style="background:#15171c"></i></span>') + (r.you ? 'Você' : r.name) + '</td>' + timeFmt(r) + '</tr>').join('') + '</tbody></table>';
   const timeCells = (r) => '<td class="t">' + fmtTime(r.t) + '</td><td class="g">' + (r.gap > 0 ? '+' + r.gap.toFixed(2).replace('.', ',') : '') + '</td>';
 
+  const portalBase = ['localhost','127.0.0.1','dustline.localhost'].includes(location.hostname) ? 'http://127.0.0.1:4188' : location.origin;
+  let portalSession = null;
+  async function portalApi(path, body) {
+    const headers = body ? {'Content-Type':'application/json'} : {};
+    if (portalSession) headers.Authorization = 'Bearer ' + portalSession.token;
+    const response = await fetch(portalBase + '/api/' + path, {headers, method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(6000)});
+    if (!response.ok) throw Error(({400:'Use um usuário de 3 a 32 caracteres e senha de 10 a 128.',401:'Credenciais inválidas ou sessão expirada.',409:'Esse usuário já existe.'})[response.status] || 'Serviço de contas indisponível.');
+    return response.json();
+  }
+  async function accountAction(action) {
+    const status = $('account-status');
+    try {
+      if (action==='login' || action==='register') {
+        portalSession=await portalApi(action,{name:$('account-name').value,password:$('account-password').value});show('account');
+      } else if(action==='logout'){await portalApi('logout',{});portalSession=null;show('account');}
+      else if(action==='save'){await portalApi('save',Save.d);status.textContent='Progresso salvo na conta.';}
+      else if(action==='restore'){const doc=await portalApi('save');if(!doc){status.textContent='Ainda não há progresso salvo nesta conta.';return;}if(confirm('Substituir o progresso deste aparelho pela cópia da conta?') && Save.merge(doc)){Save.store();applySettings();status.textContent='Progresso restaurado.';}}
+    } catch(e){status.textContent=e instanceof TypeError || e.name==='TimeoutError' || e instanceof SyntaxError ? 'Servidor de contas indisponível. Você pode continuar jogando neste aparelho.' : e.message;}
+  }
   const SCREENS = {
+    welcome(){return '<section class="screen welcome"><div class="welcome-inner"><h1>Dustline <em>Rally</em></h1><button class="btn go" data-a="title">Iniciar jogo</button><button class="btn" data-a="account">Minha conta</button><nav><a id="welcome-site" aria-disabled="true">Site · em breve</a><a id="welcome-donation" aria-disabled="true">Doação · em breve</a></nav></div></section>';},
+    account(){return '<section class="screen">'+bar('Minha conta','welcome')+'<div class="scroll"><div class="panel account"><h3>'+ (portalSession?'Conta de '+portalSession.name:'Salve seu progresso')+'</h3><p>Jogar como visitante salva neste aparelho. Com uma conta, você pode guardar e restaurar uma cópia da carreira.</p>'+ (portalSession?'<button class="btn go" data-a="account-save">Salvar na conta</button><button class="btn" data-a="account-restore">Restaurar da conta</button><button class="btn" data-a="account-logout">Sair da conta</button>':'<label>Usuário<input id="account-name" autocomplete="username" maxlength="32"></label><label>Senha<input id="account-password" type="password" autocomplete="current-password" maxlength="128"></label><button class="btn go" data-a="account-login">Entrar</button><button class="btn" data-a="account-register">Criar conta</button>')+'<p id="account-status" role="status"></p></div></div></section>';},
+
     title() {
       const id = MODES[Save.d.lobby] ? Save.d.lobby : 'rally', m = MODES[id], car = CAR_BY_ID[Save.d.car], info = modeStats();
-      const nav = [['Jogar', 'title'], ['Garagem', 'garage'], ['Ralis', 'rallies'], ['Temporada', 'season'], ['Configurações', 'settings']];
+      const nav = [['Início','welcome'], ['Jogar', 'title'], ['Garagem', 'garage'], ['Ralis', 'rallies'], ['Temporada', 'season'], ['Configurações', 'settings']];
       return '<section class="screen modes' + (look2d() ? ' v2d' : '') + '" id="s-title" style="--tint:' + m.tint + '"><canvas class="mback" width="120" height="192" aria-hidden="true"></canvas>' +
         '<aside class="minfo"><div class="mbrand"><h1>Dustline</h1><span class="plate">RALLY</span></div>' +
         '<h3 class="mhead">Informações do modo</h3><div class="mbanner" id="m-name">' + m.name + '</div>' +
         '<div class="lstage memblem"><div class="mico" id="m-ico">' + modeIcon(id) + '</div><div class="lview"><div class="turn"><canvas id="turn" width="96" height="72" data-car="' + car.id + '"></canvas></div></div><canvas class="mpix" width="52" height="40" aria-hidden="true"></canvas></div>' +
         '<button class="mcarname" data-a="garage">' + car.name + '<small>trocar carro</small></button>' +
         '<div class="mbody" id="m-body">' + modeBody(id, info) + '</div><div class="macts" id="m-acts">' + modeActs(id) + '</div></aside>' +
-        '<div class="mright"><header class="mtop"><nav class="lnav">' + nav.map((n, i) => '<button data-a="' + n[1] + '"' + (i ? '' : ' class="on" aria-current="page"') + '>' + n[0] + '</button>').join('') + '</nav>' +
+        '<div class="mright"><header class="mtop"><nav class="lnav">' + nav.map((n, i) => '<button data-a="' + n[1] + '"' + (i !== 1 ? '' : ' class="on" aria-current="page"') + '>' + n[0] + '</button>').join('') + '</nav>' +
         '<div class="lwallet"><span class="st"><b>' + medalCount().n + '</b> medalhas</span><span class="cr"><b>' + fmtCr(Save.d.credits) + '</b> CR</span></div>' + viewSwitch() + '</header>' +
         '<div class="mcols" role="group" aria-label="Modos de jogo">' + Object.keys(MODES).map((k, i) => {
           const o = MODES[k];
@@ -4905,13 +4993,15 @@ const UI = (() => {
       if (id === 'rally') {
         left = stagePicker();
         const board = stageBoard(st, Save.d.best[st.id] ? Save.d.best[st.id].t : null);
-        right = medals() + box('Tempos para bater', board.slice(0, 8).map(r => '<div class="lbrow' + (r.you ? ' you' : '') + '"><span class="n">' + r.pos + '</span><span class="who">' + flag(r.flag) + (r.you ? 'Você' : r.name) + '</span><b class="num">' + fmtTime(r.t) + '</b></div>').join(''));
+        right = medals() + box('Premiação em CR', row('Conclusão', '+' + fmtCr(STAGE_PAY)) + row('Corrida limpa', '+' + fmtCr(CLEAN_PAY)) +
+          row('Pódio · 1º / 2º / 3º', STAGE_PODIUM.join(' / ')) + row('Recorde por 0,1 s ou mais', '+150') +
+          row('Ouro · bônus restante', '+' + fmtCr(MEDAL_PAY[3] - MEDAL_PAY[Save.d.paidMedal[st.id] || 0]))) + box('Tempos para bater', board.slice(0, 8).map(r => '<div class="lbrow' + (r.you ? ' you' : '') + '"><span class="n">' + r.pos + '</span><span class="who">' + flag(r.flag) + (r.you ? 'Você' : r.name) + '</span><b class="num">' + fmtTime(r.t) + '</b></div>').join(''));
         extra = '<button class="btn sm" data-a="rally" data-v="' + st.ci + '">Classificação do rali</button>';
         go = ['Correr', 'drive', st.id];
       } else if (id === 'gp') {
         const ch = Save.d.champ, chOn = !!ch.on;
         left = chOn ? box('Campeonato · prova ' + (ch.round + 1) + '/' + CHAMP_ORDER.length, '<div class="lbcal">' + CHAMP_ORDER.map((sid, i) => '<div class="lbrow' + (i === ch.round ? ' now' : '') + '"><span class="n">' + (i + 1) + '</span><span class="who">' + STAGE_BY_ID[sid].name + '</span><b class="num">' + (i < ch.round ? 'feita' : i === ch.round ? 'próxima' : '') + '</b></div>').join('') + '</div>') : stagePicker();
-        const n = GP_SIZES[s.gpSize], looks = CARS.filter(c => c.id !== car.id && !c.heavy).concat([car]);
+        const level = chOn ? ch.level : s.gpLevel, n = GP_SIZES[chOn ? ch.size : s.gpSize], looks = CARS.filter(c => c.id !== car.id && !c.heavy).concat([car]);
         const grid = []; for (let k = 0; k < n; k++) grid.push('<div class="lbrow"><span class="n">' + (k + 1) + '</span><span class="who">' + flag(RIVALS[k].flag) + RIVALS[k].name + '</span><small>' + looks[k % looks.length].name + '</small></div>');
         grid.push('<div class="lbrow you"><span class="n">' + (n + 1) + '</span><span class="who">' + flag() + 'Você</span><small>' + car.name + '</small></div>');
         const champBox = chOn
@@ -4919,7 +5009,10 @@ const UI = (() => {
           : box('Campeonato', '<p class="lbintro" style="margin-bottom:8px">Seis provas nos seis primeiros autódromos, com pontos por colocação e prêmio no fim. Melhor resultado: ' + (Save.d.champBest ? Save.d.champBest + 'º lugar' : 'nenhum') + '.</p><div class="lbchips"><button data-a="champStart">Começar campeonato</button></div>');
         right = champBox + (chOn ? '' : box('Regras', '<div class="lblabel" style="margin-top:0">Formato</div>' + chips('elim', ['Corrida de 3 voltas', 'Eliminação'], s.elim) + '<div class="lblabel">Adversários</div>' + chips('gpSize', GP_SIZES, s.gpSize) + '<div class="lblabel">Dificuldade</div>' + chips('gpLevel', GP_LEVELS.map(l => l.name), s.gpLevel))) +
           box('Grid de largada', grid.join('')) +
-          (chOn ? '' : varBox()) + box('Premiação', [0, 1, 2].map(i => row((i + 1) + 'º lugar', '+' + fmtCr(Math.round(GP_PRIZE[i] * GP_LEVELS[s.gpLevel].pay / 10) * 10))).join('') + row('1ª vitória na etapa', '+' + fmtCr(GP_FIRST_WIN)));
+          (chOn ? '' : varBox()) + box('Premiação em CR', Array.from({ length: n + 1 }, (_, i) => row((i + 1) + 'º lugar', '+' + fmtCr(gpPayout(i + 1, level, n)))).join('') +
+            row('Corrida limpa', '+' + fmtCr(CLEAN_PAY)) +
+            (Save.d.gp[chOn ? CHAMP_ORDER[ch.round] : st.id] === 1 ? '' : row('Primeira vitória', '+' + fmtCr(GP_FIRST_WIN))) +
+            (chOn ? row('Título do campeonato', '+' + fmtCr(CHAMP_PRIZE[0])) : s.elim ? row('Vitória por eliminação', '+300') : ''));
         go = chOn ? ['Largar prova ' + (ch.round + 1) + '/' + CHAMP_ORDER.length, 'gpgo', CHAMP_ORDER[ch.round]] : [s.elim ? 'Largar a eliminação' : 'Largar', 'gpgo', st.id];
       } else if (id === 'online') {
         left = stagePicker();
@@ -4933,6 +5026,7 @@ const UI = (() => {
         const ss = Save.d.season, next = ss.active ? seasonNext() : null, board = seasonPointsBoard();
         left = box('Calendário', '<div class="lbcal">' + COUNTRIES.map((c) => '<div class="lbrow' + (next && next.country === c ? ' now' : '') + '"><span class="who">' + flag(c.id) + c.name + '</span><span class="lbdots">' + c.stages.map(x => '<i class="' + (Number.isFinite(ss.results[x.id]) ? 'done' : next && next.id === x.id ? 'next' : '') + '"></i>').join('') + '</span></div>').join('') + '</div>');
         right = box('Próxima etapa', next ? '<p class="lbintro"><b>' + next.name + '</b><br>' + next.country.rally + ' · ' + TOD_NAME[next.tod] + ' · ' + WX_NAME[next.weather] + '</p>' : '<p class="lbintro">' + (ss.active ? 'Temporada encerrada.' : '21 etapas em ordem. Cada resultado conta uma vez; seus recordes continuam separados.') + '</p>') +
+          box('Prêmio final em CR', SEASON_PAY.map((amount, i) => row((i+1) + 'º lugar', '+' + fmtCr(amount))).join('')) +
           box('Pontuação · ' + board.rallies + '/7 ralis', board.rows.map((r, i) => '<div class="lbrow' + (r.you || r.name === 'You' ? ' you' : '') + '"><span class="n">' + (i + 1) + '</span><span class="who">' + flag(r.flag) + (r.you || r.name === 'You' ? 'Você' : r.name) + '</span><b class="num">' + r.pts + ' pts</b></div>').join(''));
         extra = '<button class="btn sm" data-a="season">Classificação completa</button>';
         go = next ? ['Correr a próxima', 'seasonDrive', ''] : ['Começar temporada', 'seasonStart', ''];
@@ -5058,7 +5152,7 @@ const UI = (() => {
           head('Teclas') + '<div class="panel opt"><div><div class="keys"><kbd>Setas / WASD</kbd><span>Virar, acelerar, frear e dar ré</span><kbd>Espaço</kbd><span>Freio de mão</span><kbd>R</kbd><span>Recolocar o carro (+3 s)</span><kbd>C</kbd><span>Trocar a câmera 2D</span><kbd>Esc</kbd><span>Pausar</span></div></div></div>';
       } else if (setTab === 'corrida') {
         body = head('Na tela') + opt('Notas de percurso', 'Setas das próximas curvas: 1 é a mais fechada; 6, a mais aberta', onOff('notes')) +
-          opt('Minimapa', 'Traçado da etapa com a sua posição', onOff('map')) +
+          opt('Minimapa', 'Amplie ou reduza com M, LB/L1 ou um toque no mapa', onOff('map')) +
           opt('Velocidade em', '', seg('mph', [[0, 'km/h'], [1, 'mph']])) +
           head('Disputa') + opt('Carro fantasma', 'Sua melhor volta corre junto. Vale a partir da próxima largada', onOff('ghost'));
       } else {
@@ -5090,7 +5184,7 @@ const UI = (() => {
     results(o) {
       const st = G.W.stage, c = st.country, mt = medalTimes(st);
       if (o.race) return '<section class="screen">' + bar('Fim da corrida', 'gp') + '<div class="scroll"><div class="wrap"><div class="plate rtime"><span class="pix">' + st.name + ' · ' + c.name + '</span><div class="big">' + o.pos + 'º lugar</div><div class="sub"><span class="chip ' + (['gold', 'silver', 'bronze'][o.pos - 1] || '') + '">' + (o.pos === 1 ? 'Vitória' : o.pos <= 3 ? 'Pódio' : 'de ' + o.field + ' carros') + '</span><span class="chip">' + fmtTime(o.t) + '</span>' + (o.newBest ? '<span class="chip good">Sua melhor colocação aqui</span>' : '') + '</div></div>' +
-        '<div class="res"><div class="panel side"><h3>Chegada</h3>' + boardRows(o.board, r => r.alive ? '<td class="t">Na pista</td><td class="g"></td>' : r.el != null ? '<td class="t">Eliminado</td><td class="g">' + Math.round(r.el) + ' s</td>' : '<td class="t">' + (r.est ? '≈ ' : '') + fmtTime(r.t) + '</td><td class="g">' + (r.gap > 0 ? '+' + r.gap.toFixed(2).replace('.', ',') : '') + '</td>') + '</div><div style="display:flex;flex-direction:column;gap:10px"><div class="panel pay"><h3 class="pix" style="color:var(--mute);margin:0 0 4px;font-weight:400">Premiação</h3>' + o.pay.map(p => '<div><span>' + p[0] + '</span><span class="num">+' + fmtCr(p[1]) + '</span></div>').join('') + '<div><span>Total</span><span class="num">+' + fmtCr(o.credits) + ' CR</span></div></div>' +
+        '<div class="res"><div class="panel side"><h3>Chegada</h3>' + boardRows(o.board, r => r.alive ? '<td class="t">Na pista</td><td class="g"></td>' : r.el != null ? '<td class="t">Eliminado</td><td class="g">' + Math.round(r.el) + ' s</td>' : '<td class="t">' + (r.est ? '≈ ' : '') + fmtTime(r.t) + '</td><td class="g">' + (r.gap > 0 ? '+' + r.gap.toFixed(2).replace('.', ',') : '') + '</td>') + '</div><div style="display:flex;flex-direction:column;gap:10px">' + prizePanel(o) +
         '' + (o.champ ? '<div class="panel side"><h3>Campeonato · prova ' + o.champ.round + '/' + o.champ.total + ' · +' + o.champ.gain + ' pts</h3>' + o.champ.rows.map((r, i) => '<div class="lbrow' + (r.you ? ' you' : '') + '"><span class="n">' + (i + 1) + '</span><span class="who">' + (r.you ? 'Você' : r.name) + '</span><b class="num">' + r.pts + ' pts</b></div>').join('') + (o.champ.final ? '<p class="lbintro" style="margin-top:8px"><b>Campeonato encerrado: ' + o.champ.pos + 'º lugar.</b></p>' : '') + '</div>' : '') +
         '<div class="acts">' + (o.champ && !o.champ.final ? '<button class="btn go" data-a="gpgo" data-v="' + CHAMP_ORDER[Save.d.champ.round] + '">Próxima prova</button>' : o.champ ? '' : '<button class="btn go" data-a="gpgo" data-v="' + st.id + '">Correr de novo</button>') + '<button class="btn" data-a="gp">Voltar ao lobby</button></div></div></div></div></div></section>';
       if (o.practice) return '<section class="screen">' + bar('Treino concluído', 'rally') +
@@ -5110,7 +5204,7 @@ const UI = (() => {
       const nextM = o.medal < 3 ? 'Next: ' + MEDAL_NAMES[o.medal + 1].toLowerCase() + ' at ' + fmtTime(mt[o.medal]) : 'Every medal on this stage is yours';
       const nxt = nextAfter(st);
       return '<section class="screen">' + bar('Stage complete', o.seasonResult ? 'season' : 'rally') + '<div class="scroll"><div class="wrap"><div class="plate rtime"><span class="pix">' + stageTag(st) + ' · ' + st.name + ' · ' + c.name + '</span><div class="big">' + fmtTime(o.t) + '</div><div class="sub">' + medalChip + delta + '<span class="chip">P' + o.stagePos + ' of 8</span></div></div>' + news +
-        '<div class="res"><div class="panel side"><h3>Stage times</h3>' + boardRows(o.board, timeCells) + '</div><div style="display:flex;flex-direction:column;gap:10px"><div class="panel pay"><h3 class="pix" style="color:var(--mute);margin:0 0 4px;font-weight:400">Prize money</h3>' + o.pay.map(p => '<div><span>' + p[0] + '</span><span class="num">+' + fmtCr(p[1]) + '</span></div>').join('') + '<div><span>Total</span><span class="num">+' + fmtCr(o.credits) + ' CR</span></div></div><p class="note" style="margin:0">' + nextM + (G.run.penalty ? ' · includes ' + G.run.penalty + 's of penalties' : '') + '</p>' +
+        '<div class="res"><div class="panel side"><h3>Stage times</h3>' + boardRows(o.board, timeCells) + '</div><div style="display:flex;flex-direction:column;gap:10px">' + prizePanel(o) + '<p class="note" style="margin:0">' + nextM + (G.run.penalty ? ' · includes ' + G.run.penalty + 's of penalties' : '') + '</p>' +
         '<div class="acts">' + (o.seasonResult ? '<button class="btn go" data-a="season">' + (o.seasonNext ? 'Continue season' : 'Season standings') + '</button>' : o.champion || o.seasonDone ? '<button class="btn go" data-a="champ">Season finale</button>' : nxt ? '<button class="btn go" data-a="drive" data-v="' + nxt.id + '">Next stage<small>' + nxt.name + '</small></button>' : '<button class="btn go" data-a="rally" data-v="' + st.ci + '">Rally board</button>') + '<button class="btn" data-a="drive" data-v="' + st.id + '">Retry</button></div></div></div></div></div></section>';
     },
     champ() {
@@ -5268,6 +5362,7 @@ const UI = (() => {
     if (img.complete && img.naturalWidth) paint(); else img.addEventListener('load', paint, { once: true });
   }
   const AFTER = {
+    welcome(){portalApi('links').then(links=>{for(const [key,label] of [['site','Site'],['donation','Doação']]){const el=$('welcome-'+key);if(el && links[key] && new URL(links[key]).protocol==='https:'){el.href=links[key];el.target='_blank';el.rel='noopener noreferrer';el.textContent=label;el.removeAttribute('aria-disabled');}}}).catch(()=>{});},
     title() { paintArts(); },
     rally(ci) { document.querySelectorAll('[data-mini]').forEach(cv => drawMini(cv, STAGE_BY_ID[cv.dataset.mini], 14, 4)); drawCar($('pickcar'), Save.d.car, Save.d.paint[Save.d.car] || 0, 0.5); },
     lobby() { paintArts(); document.querySelectorAll('[data-mini]').forEach(cv => drawMini(cv, STAGE_BY_ID[cv.dataset.mini], 12, 4)); drawCar($('pickcar'), Save.d.car, Save.d.paint[Save.d.car] || 0, 0.5); },
@@ -5291,7 +5386,9 @@ const UI = (() => {
     Audio2.init();
     // de onde a corrida foi aberta, para "Sair" voltar ao mesmo lugar
     if (['drive', 'practice', 'gpgo', 'seasonDrive'].includes(a)) fromLobby = screen === 'lobby' ? lobbyMode : null;
+    if(a.startsWith('account-')){accountAction(a.slice(8));return;}
     switch (a) {
+      case 'welcome': case 'account': show(a); break;
       case 'title': Audio2.back(); show('title'); break;
       case 'rallies': Audio2.click(); show('rallies'); break;
       case 'season': Audio2.click(); show('season'); break;
@@ -5385,7 +5482,7 @@ const UI = (() => {
   function applySettings() {
     const s = set();
     Audio2.setVol(s.vol); Audio2.setSfx(s.sfxVol); Audio2.setMusicVol(s.musicVol); Audio2.setVoiceVol(s.voiceVol); Audio2.setMusic(s.music); Audio2.setVoice(s.voice);
-    $('h-map').hidden = !s.map; $('h-fps').hidden = !s.fps;
+    $('map-toggle').hidden = !s.map; $('h-fps').hidden = !s.fps;
     cam.fixed = s.cam === 'fixed'; cam.tight = s.cam === 'tight'; V.quality = s.gfx ? 1 : 0;
     // dentro de uma corrida a visão não muda: vale a escolha feita antes de largar
     const hv = (G.state === 'race' || G.state === 'paused') && G.viewLock != null ? G.viewLock : s.hybrid;
@@ -5394,7 +5491,7 @@ const UI = (() => {
     $('h-unit').textContent = s.mph ? 'mph' : 'km/h';
     const auto = s.auto == null ? touchMode : !!s.auto;
     $('touch').classList.toggle('auto', auto);
-    $('touch').hidden = !touchMode || padUse;
+    $('touch').hidden = !touchMode || padUse; $('hud').classList.toggle('tapping', touchMode && !padUse);
     $('h-reset').hidden = !touchMode;
   }
   function toAttract() {
@@ -5418,7 +5515,7 @@ const UI = (() => {
       // split ticks on the progress bar
       const tr = G.W.track, pr = $('h-prog'); pr.querySelectorAll('b').forEach(b => b.remove());
       for (const s of tr.loop ? [] : tr.splits) { const b = document.createElement('b'); b.style.left = ((s - tr.startI) / (tr.finishI - tr.startI) * 100) + '%'; pr.appendChild(b); }
-      mapBase = makeCanvas(84, 84); mapBase.info = drawMini(mapBase, G.W.stage, 8, 2);
+      sizeMap(false);
       applySettings();
       $('hud').classList.toggle('gp', !!G.race);
       $('h-place').hidden = $('h-gap').hidden = !G.race; gapT = 0;
@@ -5453,6 +5550,56 @@ const UI = (() => {
     else { big = ({ jump: 'Lombada', water: 'Água', bridge: 'Ponte', finish: 'Chegada' })[n.kind]; }
     return '<div class="pn ' + (cls || '') + '" style="--c:' + col + '">' + (n.kind === 'finish' ? '' : arrowSVG(n)) + '<div>' + big + (small ? '<small>' + small + '</small>' : '') + '</div></div>';
   }
+  let mapLarge = false;
+  function sizeMap(large) {
+    mapLarge = large;
+    const btn = $('map-toggle'), label = large ? 'Reduzir mapa' : 'Ampliar mapa';
+    btn.setAttribute('aria-expanded', String(large));
+    btn.setAttribute('aria-label', label);
+    btn.title = label + ' (M · LB/L1)';
+    $('map-action').textContent = large ? '−' : '＋';
+    $('map-label').textContent = large ? 'REDUZIR' : 'MAPA';
+    const n = large ? 680 : 304;
+    $('h-map').width = $('h-map').height = n;
+    mapBase = makeCanvas(n,n);
+    mapBase.info = drawMini(mapBase, G.W.stage, large ? 40 : 34, large ? 9 : 7);
+    mapT = 0;
+  }
+  function toggleMap() {
+    if (G.state === 'race' && set().map && mapBase) sizeMap(!mapLarge);
+  }
+  function paintMap(car,tr) {
+    const c = $('h-map').getContext('2d'), n = mapBase.width, {m,ox,oy,sc} = mapBase.info;
+    const x = v => ox + (v-m.x0)*sc, y = v => oy + (v-m.y0)*sc;
+    c.clearRect(0,0,n,n);
+    c.drawImage(mapBase,0,0);
+    // A faixa amarela segue o sentido da pista, inclusive na virada da volta.
+    c.lineCap = c.lineJoin = 'round';
+    c.beginPath();
+    const start = Math.max(tr.startI, Math.floor(car.fi));
+    const span = Math.min(170, Math.ceil(0.13*(tr.finishI-tr.startI)));
+    for (let i=start; i<=start+span; i+=2) {
+      if (i>tr.finishI && !tr.loop) break;
+      const k = i>tr.finishI ? i-tr.L : i;
+      c.lineTo(x(tr.x[k]), y(tr.y[k]));
+    }
+    c.strokeStyle = '#ffce45'; c.lineWidth = mapLarge ? 11 : 8; c.stroke();
+    if (G.race) for (const rv of G.race.rivals) {
+      if (rv.run.elim) continue;
+      const other = rv.run.car;
+      c.fillStyle = cssCol(rv.color); c.strokeStyle = '#090e17'; c.lineWidth = 3;
+      c.beginPath(); c.arc(x(other.x), y(other.y), mapLarge ? 10 : 7, 0, TAU); c.fill(); c.stroke();
+    }
+    c.save();
+    c.translate(clamp(x(car.x),24,n-24),clamp(y(car.y),24,n-24));
+    c.rotate(car.a);
+    if (mapLarge) c.scale(1.24,1.24);
+    c.beginPath(); c.moveTo(19,0); c.lineTo(-14,13); c.lineTo(-8,0); c.lineTo(-14,-13); c.closePath();
+    c.strokeStyle='#101621'; c.lineWidth=10; c.stroke();
+    c.strokeStyle='#fff'; c.lineWidth=5; c.stroke();
+    c.fillStyle='#ff581b'; c.fill(); c.restore();
+  }
+
   U.hud = (G, dt) => {
     ang += dt * 0.9;
     if (set().fps) $('h-fps').textContent = Math.round(G.fps) + ' FPS';
@@ -5503,7 +5650,7 @@ const UI = (() => {
       const key = (showA ? noteIdx : -1) + ':' + (showB ? 1 : 0);
       if (key !== noteKey) {
         noteKey = key;
-        $('h-notes').innerHTML = set().notes ? (showA ? noteCard(a) : '') + (showB ? noteCard(b, 'nx') : '') : '';
+        $('h-notes').innerHTML = set().notes ? (showA ? '<div class="pace-current">' + noteCard(a) + '<span id="h-note-distance"></span></div>' : '') + (showB ? noteCard(b, 'nx') : '') : '';
         // each corner is called once: on its own, or as the "into" on the end of the call before it. Ordinary corners stay on the cards only
         if (showA) {
           const quiet = (n) => n.kind === 'turn' && !n.hp && !n.sq && n.sev > 2; // the voice keeps to what can catch you out: ones, twos, hairpins, square corners, crests, water, bridges, the finish
@@ -5514,14 +5661,18 @@ const UI = (() => {
           if (t.length) Audio2.call(t);
         }
       }
+      const distanceLabel = $('h-note-distance');
+      if (distanceLabel) {
+        const metres = Math.max(0, (a.i - car.fi) * STEP / 7.5);
+        const label = metres < 3 ? 'Agora' : Math.max(5, Math.round(metres / 5) * 5) + ' m';
+        if (distanceLabel.textContent !== label) distanceLabel.textContent = label;
+      }
     } else if (noteKey !== '') { noteKey = ''; $('h-notes').innerHTML = ''; }
     // map
     mapT -= dt;
-    if (mapT <= 0 && mapBase) {
-      mapT = 0.1; const c = $('h-map').getContext('2d'), inf = mapBase.info;
-      c.clearRect(0, 0, 84, 84); c.drawImage(mapBase, 0, 0);
-      if (G.race) for (const rv of G.race.rivals) { c.fillStyle = cssCol(rv.color); c.strokeStyle = '#15171c'; c.lineWidth = 1; c.beginPath(); c.arc(inf.ox + (rv.run.car.x - inf.m.x0) * inf.sc, inf.oy + (rv.run.car.y - inf.m.y0) * inf.sc, 2.5, 0, TAU); c.fill(); c.stroke(); }
-      c.fillStyle = '#ff5a1f'; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(inf.ox + (car.x - inf.m.x0) * inf.sc, inf.oy + (car.y - inf.m.y0) * inf.sc, 3.5, 0, TAU); c.fill(); c.stroke();
+    if (mapT <= 0 && mapBase && set().map) {
+      mapT = 1 / 20;
+      paintMap(car,tr);
     }
     // results after a breath
     if (run.state === 'done' && results && run.doneT > 1.7 && screen === '') { show('results', results); if (results.medal) Audio2.medal(results.medal); else if (results.race && results.pos <= 3) Audio2.medal(4 - results.pos); }
@@ -5561,7 +5712,7 @@ const UI = (() => {
   const padInfo = { name: '', kind: '', std: true, present: false };
   const padKindOf = (id) => /xbox|xinput|microsoft|045e/i.test(id) ? 'Xbox' : /playstation|dualshock|dualsense|wireless controller|054c/i.test(id) ? 'PlayStation' : /switch|pro controller|nintendo|057e/i.test(id) ? 'Nintendo' : 'Genérico';
   let padUse = false, padNavT = 0, padNavDir = '';
-  const syncTouch = () => { $('touch').hidden = !touchMode || padUse; document.body.classList.toggle('padon', padUse); };
+  const syncTouch = () => { $('touch').hidden = !touchMode || padUse; $('hud').classList.toggle('tapping', touchMode && !padUse); document.body.classList.toggle('padon', padUse); };
   function padGrab(gp) {
     if (padInfo.present && padInfo.name === gp.id) return;
     padInfo.present = true; padInfo.name = gp.id; padInfo.kind = padKindOf(gp.id); padInfo.std = gp.mapping === 'standard';
@@ -5599,6 +5750,7 @@ const UI = (() => {
     if (edge(9)) { if (G.state === 'race') pause(); else if (G.state === 'paused') resume(); }
     const left = edge(14), right = edge(15);
     if (screen === 'title' && (left || right)) stepMode(left ? -1 : 1);
+    if (edge(4)) toggleMap();
     if (edge(3) && G.state === 'race') putBack();
     if (screen && G.state !== 'race') { // direcional e analógico andam pelos botões da tela; B volta
       const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
@@ -5621,6 +5773,7 @@ const UI = (() => {
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'hb', ShiftLeft: 'hb', ShiftRight: 'hb' };
   function bindInput() {
     window.addEventListener('keydown', (e) => {
+      if(e.target?.matches('input:not([type=range]), textarea')) return;
       const k = KEYMAP[e.code];
       const racing = G.state === 'race';
       if (k && (racing || G.state === 'paused') && !(e.target && e.target.tagName === 'INPUT')) { keys[k] = true; e.preventDefault(); if (touchMode && racing) { /* keyboard on a touch laptop: keep pads */ } }
@@ -5629,6 +5782,7 @@ const UI = (() => {
       if (screen === 'garage' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); Audio2.init(); act(e.code === 'ArrowLeft' ? 'gprev' : 'gnext'); }
       else if (screen === 'title' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); stepMode(e.code === 'ArrowLeft' ? -1 : 1); }
       else if (e.code === 'Escape' || e.code === 'KeyP') { if (racing) pause(); else if (G.state === 'paused' && screen === 'pause') resume(); else if (screen && screen !== 'title') { const b = $('ui').querySelector('.back'); if (b) b.click(); } }
+      else if (e.code === 'KeyM' && racing && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); toggleMap(); }
       else if (e.code === 'KeyR' && racing) putBack();
       else if (e.code === 'KeyC' && racing) { set().cam = ({ fixed: 'chase', chase: 'tight', tight: 'fixed' })[set().cam] || 'chase'; Save.store(); applySettings(); toast(({ chase: 'Steady camera', tight: 'Tight camera', fixed: 'Fixed camera' })[set().cam]); }
       Audio2.init();
@@ -5639,6 +5793,7 @@ const UI = (() => {
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; for (const k in tb) tb[k] = 0; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.state === 'race') pause(); Audio2.suspend(true); } else Audio2.suspend(false); });
     $('ui').addEventListener('click', (e) => { const el = e.target.closest('[data-a]'); if (el && !el.disabled) act(el.dataset.a, el.dataset.v, el); });
+    $('map-toggle').addEventListener('click', toggleMap);
     $('h-pause').addEventListener('click', () => { Audio2.init(); pause(); });
     $('ui').addEventListener('poster', (e) => { e.target.dataset.ready = 1; backdrop(); });
     $('h-reset').addEventListener('click', () => { if (G.state === 'race') putBack(); });
@@ -5669,7 +5824,7 @@ const UI = (() => {
     const gift = ownerGift();
     bindInput();
     applySettings();
-    show('title');
+    show('welcome');
     if (gift) toast('+50.000 CR liberados');
     else if (Save.recovered) toast('Progresso recuperado do backup');
     Save.initCloud(() => { applySettings(); if (screen === 'title') show('title'); else toast('Progress loaded from your account'); });

@@ -296,6 +296,7 @@ function renderView(G, dt) {
   headlights.target.position.set(car.x + Math.cos(car.a) * 110, 0, car.y + Math.sin(car.a) * 110);
   syncGhost(G);
   syncRivals(G, dt, lamps);
+  scenery.carShadows(car, G.race);
   if (car.sink > 0 && lastSink === 0) effects.splash(car.x, car.y);
   lastSink = car.sink;
   effects.update(car, surfaceInfo(car), camera, dt, canvas.height);

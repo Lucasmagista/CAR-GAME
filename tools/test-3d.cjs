@@ -77,7 +77,22 @@ vm.runInNewContext(game.slice(game.indexOf('const CARS = ['),game.indexOf('const
     }
   }
 
-  const {voxelParts,familyOf}=await import('../web/scenery3d.js');
+  const {voxelParts,familyOf,createScenery}=await import('../web/scenery3d.js');
+  const scene=new THREE.Scene(), scenery=createScenery(scene);
+  const driver={x:20,y:30,z:0,a:0,spec:{W:11,L:23}};
+  const rivals=Array.from({length:7},(_,i)=>({run:{car:{...driver,x:40+i*15}}}));
+  scenery.carShadows(driver,{rivals});
+  const shadows=scene.children[0].children.find(mesh=>mesh.count===8);
+  assert.ok(shadows,'Player and seven rivals should share a contact shadow batch');
+  const matrix=new THREE.Matrix4();
+  shadows.getMatrixAt(0,matrix);
+  assert.ok(matrix.elements.every(Number.isFinite));
+  assert.equal(matrix.elements[12],driver.x);
+  assert.equal(matrix.elements[14],driver.y);
+  scenery.carShadows({...driver,z:12},null);
+  assert.equal(shadows.count,0,'A jump must clear old shadows');
+  scenery.carShadows(driver,null);
+  assert.equal(shadows.count,1,'Returning to solo play must clear rivals');
   const v={sx:1,sy:1,sz:1,get:(x,y,z)=>x===0&&y===0&&z===0?1:0,col:()=>0xff0000};
   const [solid,lit]=voxelParts(v);
   assert.equal(solid.getAttribute('position').count,36,'A single voxel needs six exposed faces');
@@ -86,6 +101,17 @@ vm.runInNewContext(game.slice(game.indexOf('const CARS = ['),game.indexOf('const
   solid.dispose();
   assert.equal(familyOf('pine0'),'conifer');
   assert.equal(familyOf('house_red'),'voxel');
+  const {smoothParts}=await import('../web/smooth3d.js');
+  for (const [seed,w,d,h,step] of [[3,16,16,54,0],[4,12,14,76,14],[5,20,14,40,0]]) {
+    for (const night of [false,true]) {
+      const tower=smoothParts({kind:'tower',seed,w,d,h,step,night,wall:0x8b94a3,glass:0x35506e,crown:0x2c2f38},null,night);
+      assert.ok(tower[0] && (!night || tower[1]));
+      for (const part of tower.filter(Boolean)) {
+        for (const key of ['position','normal','color']) assert.ok(part.attributes[key].array.every(Number.isFinite));
+        part.dispose();
+      }
+    }
+  }
 
   const {visibleObjects}=await import('../web/world3d.js');
   const W={GC:96,gx0:0,gy0:0,ggw:2,ggh:1,gstart:Int32Array.from([0,2,2]),gitems:Int32Array.from([0,1]),ox:Float32Array.from([25,30]),oy:Float32Array.from([25,30]),om:Int16Array.from([0,0]),ofl:Uint8Array.from([0,16])};

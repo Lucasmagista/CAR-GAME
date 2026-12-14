@@ -150,3 +150,27 @@ node tools/publicar-pages.mjs --enviar
 ## Ao terminar seu trabalho
 
 Atualize a seção "Estado" com a data, o que mudou e o que ficou pendente, para a próxima IA não desfazer nada.
+
+## Estado em 13/12/2026
+
+13/12/2026 — Rali: cartão do copiloto com distância em metros, direção assistida progressiva e segunda escala de textura no terreno. Prévia em [2D](<H:/CAR GAME/previews/rali-2d.png>) e [3D](<H:/CAR GAME/previews/rali-3d.png>). Fonte sincronizada. Aguardando aprovação visual para gerar builds locais.
+
+## Estado em 14/12/2026 — portal local e entrada
+
+Lucas aprovou a geração local. Web em web/dist e [EXE 0.10.0](<H:/CAR GAME/release/Dustline Rally 0.10.0.exe>) gerados e testados. Entrada com demonstração e acesso a modos e contas. Portal Flask local em http://127.0.0.1:4188/ e /admin, com links HTTPS, bloqueio, edição de carreira, frota e créditos. Banco definitivo separado dos testes. Usuário deve definir o administrador com Configurar administrador.bat. [Manual](<H:/CAR GAME/portal/README.md>). Testes de corrida, 3D, cadastro, links, bloqueio e restauração passaram. EXE recuperou cópia da web e carregou pacote público. Edição de BMW e créditos validada na web. Hospedagem e multiplayer pendentes para outra etapa. Nenhum envio remoto.
+
+## Estado em 14/12/2026 — ruas e cenário 3D
+
+Em H:\CAR GAME, web/terrain3d.js usa uma máscara de distância da pista para faixas, marcas de pneus e rugosidade na chuva. web/scenery3d.js e web/smooth3d.js detalham árvores, barreiras, prédios e boxes. BMW, regras e 2D preservados. Testes test-3d e test-gameplay passaram. Prévia Chromium local em [GP1](<H:/CAR GAME/previews/gp1-novo.png>), [GP3](<H:/CAR GAME/previews/gp3-novo.png>), [FI1](<H:/CAR GAME/previews/fi1-novo.png>), [IT1](<H:/CAR GAME/previews/it1-novo.png>) e [JP2](<H:/CAR GAME/previews/jp2-novo.png>). Aguardando aprovação visual antes de gerar web e EXE. O pacote 3D do EXE é separado e a publicação depende de autorização. Nenhum envio.
+
+### 14/12/2026 — segunda rodada de ruas e cenário 3D
+
+Zebras com perfil e juntas em web/terrain3d.js, poeira nas margens e desgaste. Capim curvo, sombras de contato para vegetação e carros em web/scenery3d.js e web/hybrid3d.js. Sem alterações na simulação. Testes test-gameplay e test-3d passaram, incluindo lote com sete rivais, salto e retorno ao solo. Prévias em [Itália](<H:/CAR GAME/previews/it1-pista.png>), [Finlândia](<H:/CAR GAME/previews/fi1-pista.png>), [Japão](<H:/CAR GAME/previews/jp2-pista.png>) e [Centro Velho](<H:/CAR GAME/previews/gp3-pista.png>). Aguardar aprovação visual antes de gerar builds locais. Sem publicação.
+
+### 14/12/2026 — prêmios e cidades
+
+Em H:\CAR GAME, Dustline Rally (Copy).html sincronizado com web/index.html. gpPayout calcula o valor do lobby e da chegada por posição, dificuldade e tamanho do grid. Primeira vitória por etapa +1.200 CR, corrida limpa +200, vitória por eliminação +300, título do campeonato 6.500, temporada de 21 etapas 12.000 para o campeão. Rali com pódio, recorde por pelo menos 0,1 s e novos valores de medalhas e classificação. run.receipt evita repetir o pagamento na mesma chegada. Treino continua separado. Torres curvas, luzes, passeio e canaleta em web/smooth3d.js, scenery3d.js e terrain3d.js. Testes test-race, test-3d, test-gameplay, test-ptbr e conferência local de lobby em 390 e 1280 px. [Prêmios](<H:/CAR GAME/previews/gp3-premio.png>), [Centro Velho](<H:/CAR GAME/previews/gp3-urbano.png>) e [GP noturno](<H:/CAR GAME/previews/gp6-urbano.png>). Sem build, commit ou publicação. Aguardando aprovação visual para gerar web e EXE locais.
+
+### 14/12/2026 — mapa ampliável e aderência na Corrida
+
+Fonte compartilhada em H:\CAR GAME sincronizada com web/index.html. Minimapa no canto inferior esquerdo, adaptado à tela de toque, alterna com M, LB/L1 ou clique/toque. Seta orientada e próximo trecho amarelo. Física de gp e rival com limite de rotação pela aderência e recuperação lateral mais rápida na pista. Rali, Treino e freio de mão preservados. Testes test-cornering (8 carros), test-race --circuits (8 pistas x 3 níveis, eliminação, campeonato e drift), test-3d, test-gameplay e test-ptbr passaram. Chromium local com toque e controle simulados. [Normal](<H:/CAR GAME/previews/mapa-3d-normal.png>), [ampliado](<H:/CAR GAME/previews/mapa-3d-grande.png>) e [2D](<H:/CAR GAME/previews/mapa-2d-grande.png>). Aguardando aprovação visual antes das builds. Sem publicação.

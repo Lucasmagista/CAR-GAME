@@ -133,16 +133,21 @@ function buildBarrier(s) {
     // topo colorido (faixas), base em concreto
     const out = g.toNonIndexed(); out.deleteAttribute('uv'); out.computeVertexNormals();
     const p = out.attributes.position, data = new Float32Array(p.count * 3), a = new THREE.Color(i % 2 ? s.b : s.a), c = new THREE.Color(s.base);
-    for (let k = 0; k < p.count; k++) { const hi = p.getY(k) > 2.4 ? 1 : 0, col = hi ? a : c, j = 1 + (random() - 0.5) * 0.05; data[k * 3] = col.r * j; data[k * 3 + 1] = col.g * j; data[k * 3 + 2] = col.b * j; }
+    for (let k = 0; k < p.count; k++) { const hi = p.getY(k) > 2.4 ? 1 : 0, col = hi ? a : c, j = (hi ? 1 : p.getY(k) < 0.5 ? 0.36 : 0.68) + (random() - 0.5) * 0.11; data[k * 3] = col.r * j; data[k * 3 + 1] = col.g * j; data[k * 3 + 2] = col.b * j; }
     out.setAttribute('color', new THREE.BufferAttribute(data, 3));
     solid.push(out);
+    if (i === 0) {
+      const x = -s.len / 2 + seg / 2;
+      box(solid, 1.6, 0.32, 1.9, x, s.h, 0, 0x282c35, 0.03, random);
+      box(solid, 1.2, 0.48, 1.5, x, s.h + 0.32, 0, 0xffae34, 0.02, random);
+    }
   }
   return [join(solid), null];
 }
 function buildTires(s) {
   const random = rng(13), solid = [], R = s.r, tube = 0.95, rowH = s.h / s.rows;
   for (let r = 0; r < s.rows; r++) {
-    const g = new THREE.TorusGeometry(R - tube, tube, 7, 14);
+    const g = new THREE.TorusGeometry(R - tube, tube, 9, 20);
     g.rotateX(Math.PI / 2); g.translate(0, r * rowH + tube, 0);
     solid.push(paint(g, r % 2 ? s.b : s.a, 0.1, random));
   }
@@ -189,9 +194,11 @@ function buildCone(s) {
 function buildLamp(s, night) {
   const random = rng(31), solid = [], lit = [];
   cylinder(solid, 0.55, 0.38, s.h - 1, -2, 0, 0, 0x3a3a42, 8, random);
-  const arm = new THREE.CylinderGeometry(0.25, 0.25, 5.4, 6); arm.rotateZ(Math.PI / 2); arm.translate(0.6, s.h - 1.2, 0); solid.push(paint(arm, 0x3a3a42, 0.04, random));
-  box(solid, 3.4, 0.7, 1.7, 2.6, s.h - 1.2, 0, 0x4a4a52, 0.04, random);
-  box(night ? lit : solid, 3, 0.35, 1.3, 2.6, s.h - 1.55, 0, night ? 0xfff0b8 : 0xd8d8de, 0, random);
+  cylinder(solid,0.95,0.64,2.8,-2,0,0,0x252a33,12,random);
+  const arc = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-2,s.h-1.5,0),new THREE.Vector3(-2,s.h+1.6,0),new THREE.Vector3(2.6,s.h-0.6,0));
+  solid.push(paint(new THREE.TubeGeometry(arc,8,0.25,6,false),0x434954,0.03,random));
+  sphere(solid,1.85,0.56,0.95,2.6,s.h-0.88,0,0x434954,random,2);
+  sphere(night ? lit : solid,1.52,0.32,0.79,2.6,s.h-1.26,0,night ? 0xfff0b8 : 0xd8d8de,random,2);
   return [join(solid), join(lit)];
 }
 function buildBench(s) {
@@ -234,22 +241,71 @@ function buildStand(s) {
 function buildTower(s) {
   const random = rng(s.seed * 97 + 5), solid = [], lit = [];
   const split = s.step ? s.h - s.step : s.h, topW = s.step ? s.w * 0.7 : s.w, topD = s.step ? s.d * 0.7 : s.d;
-  box(solid, s.w, split, s.d, 0, 0, 0, s.wall, 0.06, random);
-  box(solid, s.w + 1, 3, s.d + 1, 0, 0, 0, 0x3a3d46, 0.04, random);
-  if (s.step) box(solid, topW, s.step, topD, 0, split, 0, shade(s.wall, 1.05), 0.06, random);
-  const top = s.h;
-  box(solid, topW + 0.6, 1.4, topD + 0.6, 0, top, 0, s.crown, 0.04, random);
-  if (s.antenna) cylinder(solid, 0.4, 0.2, 7, 0, top + 1.4, 0, 0x55555c, 6, random);
-  const facade = (nx, nz, w, d, y1, y2, key) => {
-    for (let y = y1; y < y2 - 2; y += 4) {
-      for (let u = -w / 2 + 1.5; u < w / 2 - 1; u += 3) {
-        const on = s.night && ((Math.floor(u * 5) + Math.floor(y) * 131 + key * 17) * 2654435761 >>> 0) % 100 < 52;
-        box(on ? lit : solid, nx ? 0.3 : 1.9, 2.1, nz ? 0.3 : 1.9, nx ? nx * (d / 2 + 0.1) : u, y + 0.4, nz ? nz * (d / 2 + 0.1) : u, on ? 0xffe3a0 : s.glass, 0.04, random);
+  // O mesmo contorno guia as lajes e os vidros, inclusive nas esquinas curvas.
+  const style = s.seed % 3;
+  function contour(w, d, inset = 0) {
+    const r = Math.min(w,d) * [0.33,0.21,0.14][style];
+    const points = [];
+    for (let i=0; i<4; i++) {
+      const cx = (i===0 || i===3 ? 1 : -1)*(w/2-r);
+      const cz = (i<2 ? 1 : -1)*(d/2-r);
+      for (let j=0; j<=4; j++) {
+        const angle = (i+j/4)*Math.PI/2;
+        points.push([cx+Math.cos(angle)*(r+inset), cz+Math.sin(angle)*(r+inset)]);
       }
     }
-  };
-  facade(0, 1, s.w, s.d, 4, split, 1); facade(0, -1, s.w, s.d, 4, split, 2); facade(1, 0, s.d, s.w, 4, split, 3); facade(-1, 0, s.d, s.w, 4, split, 4);
-  if (s.step) { facade(0, 1, topW, topD, split + 1, top, 5); facade(0, -1, topW, topD, split + 1, top, 6); facade(1, 0, topD, topW, split + 1, top, 7); facade(-1, 0, topD, topW, split + 1, top, 8); }
+    return points;
+  }
+  function slab(w,d,y,h,inset,hex) {
+    const shape = new THREE.Shape(contour(w,d,inset).map(([x,z])=>new THREE.Vector2(x,-z)));
+    const g = new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false});
+    g.rotateX(-Math.PI/2);
+    g.translate(0,y,0);
+    solid.push(paint(g,hex,0.025,random));
+  }
+  function floors(w,d,base,end) {
+    slab(w,d,base,end-base,0,s.wall);
+    const outline = contour(w,d,0.1);
+    const glass = [], lights = [], warm = [];
+    for (let y=base+0.55; y+2.5<end; y+=4) {
+      const ledge = style===2 && y+4<end ? 0.78 : 0.29;
+      slab(w,d,y-0.42,0.28,ledge,shade(s.wall,0.62));
+      for (let i=0; i<outline.length; i++) {
+        const [x,z]=outline[i], [ex,ez]=outline[(i+1)%outline.length];
+        const dx=ex-x, dz=ez-z, panes=Math.max(1,Math.round(Math.hypot(dx,dz)/2.6));
+        const gap = style===2 ? 0.14 : 0.045;
+        for (let k=0; k<panes; k++) {
+          const a=(k+gap)/panes, b=(k+1-gap)/panes;
+          const hi=y+(style===0 ? 2.95 : 2.45);
+          const target = s.night && random()<0.43 ? (random()<0.28 ? lights : warm) : glass;
+          target.push(...quad([x+a*dx,y,z+a*dz],[x+a*dx,hi,z+a*dz],[x+b*dx,hi,z+b*dz],[x+b*dx,y,z+b*dz]));
+        }
+      }
+    }
+    if (glass.length) tris(solid,glass,s.glass,0.23,random);
+    if (lights.length) tris(lit,lights,0xafd9fc,0.24,random);
+    if (warm.length) tris(lit,warm,0xffd695,0.32,random);
+  }
+  slab(s.w,s.d,0,3.5,0,0x233346);
+  slab(s.w,s.d,3.1,0.45,1.4,s.crown);
+  slab(s.w,s.d,2.94,0.15,1.18,0xc79c59);
+  for (const side of [-1,1]) {
+    const z = side*(s.d/2+0.25);
+    box(s.night ? lit : solid,s.w*0.36,2.7,0.3,0,0,z,s.night ? 0xffce80 : s.glass,0.02,random);
+    for (const x of [-1,0,1]) cylinder(solid,0.2,0.2,3.1,x*s.w*0.19,0,z+side*0.24,s.crown,8,random);
+  }
+  floors(s.w,s.d,3.5,split);
+  if (s.step) {
+    slab(s.w,s.d,split,0.6,0.35,s.crown);
+    floors(topW,topD,split+0.6,s.h);
+  }
+  slab(topW,topD,s.h,1.1,0.5,s.crown);
+  slab(topW,topD,s.h+1.1,0.22,0.3,style===2 ? 0xe49951 : 0x83bfcc);
+  if (style===0) cylinder(solid,topW*0.36,topW*0.25,3.2,0,s.h+1.3,0,s.glass,18,random);
+  if (s.antenna) {
+    cylinder(solid,0.4,0.16,9,0,s.h+1.4,0,0x55555c,8,random);
+    cylinder(lit,0.28,0.28,0.65,0,s.h+10.4,0,0xff5646,8,random);
+  }
   return [join(solid), join(lit)];
 }
 function buildPit(s) {
@@ -260,6 +316,8 @@ function buildPit(s) {
     const x = -s.w / 2 + bay * (i + 0.5);
     box(solid, bay - 1.2, 7.4, 0.3, x, 0, s.d / 2 - 2.9, 0x24304a, 0.03, random);
     box(solid, bay - 0.8, 0.5, 0.4, x, 7.4, s.d / 2 - 2.9, 0xf5f1e6, 0.02, random);
+    for (let y = 1; y < 7; y += 1.3) box(solid, bay - 1.4, 0.12, 0.18, x, y, s.d / 2 - 2.69, 0x536078, 0.03, random);
+    box(solid, bay - 2.2, 1.2, 0.25, x, 4.4, s.d / 2 - 2.55, 0x7da3ba, 0.03, random);
     if (s.night) box(lit, bay - 1.8, 0.6, 0.3, x, 8.1, s.d / 2 - 2.8, 0xffe9a8, 0, random);
   }
   box(solid, s.w + 2, 1.2, s.d + 1, 0, s.h, 0, 0x3b4150, 0.04, random);

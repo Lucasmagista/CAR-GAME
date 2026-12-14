@@ -94,19 +94,35 @@ function treeGeometry(name, m, seed) {
   const fam = familyOf(name), h = m.h, r = Math.max(2, m.r);
   if (fam === 'conifer') {
     parts.push(trunkGeo(r * 0.16, r * 0.1, h * 0.45, m.trunk, random));
-    const tiers = 6, base = h * 0.16, span = h - base;
+    const tiers = 8, base = h * 0.16, span = h - base;
     for (let i = 0; i < tiers; i++) {
-      const f = i / tiers, radius = r * (1.08 - f * 0.78), th = span / tiers * 2.1;
-      let g = new THREE.ConeGeometry(radius, th, 11, 1, true);
+      const f = i / tiers, radius = r * (1.07 - f * 0.89), th = span * Math.min(1-f, 0.27);
+      const count = 2 * (9 - Math.floor(i / 2));
+      const g = new THREE.ConeGeometry(radius, th, count, 1, true);
       const p = g.attributes.position;
-      for (let k = 0; k < p.count; k++) if (p.getY(k) < 0) { const j = 1 + (random() - 0.5) * 0.35; p.setXYZ(k, p.getX(k) * j, p.getY(k) + (random() - 0.5) * th * 0.2, p.getZ(k) * j); }
-      g.rotateY(random() * 3); g.translate(0, base + f * span + th * 0.42, 0);
-      parts.push(tint(flat(g), i < 2 ? m.dark : i < 4 ? m.mid : m.snowy ? 0xe8f0f8 : m.light, 0.18, random));
+      // Alternar pontas e reentrâncias na borda de cada camada da copa.
+      for (let k = 0; k <= count; k++) {
+        const j = count + 1 + k, tip = k % 2;
+        const reach = tip ? 0.84 + random() * 0.26 : 0.55;
+        p.setXYZ(j, p.getX(j) * reach, -th * (tip ? 0.51 + random() * 0.22 : 0.34), p.getZ(j) * reach);
+      }
+      g.rotateY(i * 2.4); g.translate(0, base + f * span + th * 0.5, 0);
+      const crown = tint(flat(g), i < 2 ? m.dark : i < 6 ? m.mid : m.snowy ? 0xe8f0f8 : m.light, 0.35, random);
+      const colors = crown.attributes.color;
+      for (let k = 0; k < colors.count; k++) {
+        const y = crown.attributes.position.getY(k);
+        const light = THREE.MathUtils.clamp(1.15 - (y - base - f * span) / th, 0.48, 1.22);
+        colors.setXYZ(k, colors.getX(k)*light, colors.getY(k)*light, colors.getZ(k)*light);
+      }
+      parts.push(crown);
     }
   } else if (fam === 'column') {
-    parts.push(trunkGeo(r * 0.2, r * 0.14, h * 0.2, m.trunk, random));
-    parts.push(blob(r * 0.85, h * 0.46, r * 0.85, 0, h * 0.54, 0, m.dark, random, 2, 0.14));
-    parts.push(blob(r * 0.6, h * 0.25, r * 0.6, r * 0.2, h * 0.7, 0, m.mid, random, 1, 0.18));
+    parts.push(trunkGeo(r * 0.2, r * 0.10, h * 0.6, m.trunk, random));
+    parts.push(blob(r * 0.74, h * 0.38, r * 0.74, 0, h * 0.58, 0, m.dark, random, 2, 0.16));
+    for (let i=0; i<7; i++) {
+      const a=i*2.4, reach=r*(0.49-i*0.05);
+      parts.push(blob(r*0.44,h*0.16,r*0.44,Math.cos(a)*reach,h*(0.32+i*0.083),Math.sin(a)*reach,i===6 ? m.light : m.mid,random,0,0.25));
+    }
   } else if (fam === 'umbrella') {
     parts.push(trunkGeo(r * 0.14, r * 0.09, h * 0.7, m.trunk, random, r * 0.15));
     for (const [dx, dz, s] of [[0, 0, 1], [0.5, 0.25, 0.65], [-0.45, -0.2, 0.7], [0.05, -0.5, 0.55]]) {
@@ -120,6 +136,9 @@ function treeGeometry(name, m, seed) {
     parts.push(blob(cr, h * 0.22, cr, 0, cy, 0, m.mid, random, 2));
     for (let i = 0; i < 5; i++) {
       const a = i / 5 * Math.PI * 2 + random();
+      const limb = trunkGeo(r * 0.065, r * 0.018, Math.hypot(r * 0.53, h * 0.24), m.trunk, random);
+      limb.rotateZ(-Math.atan2(r * 0.53, h * 0.24)); limb.rotateY(-a); limb.translate(0, h * (stout ? 0.50 : 0.39), 0);
+      parts.push(limb);
       parts.push(blob(cr * 0.62, h * 0.14, cr * 0.62, Math.cos(a) * r * 0.52, cy + (random() - 0.55) * h * 0.22, Math.sin(a) * r * 0.52, i % 2 ? m.dark : m.light, random, 1));
     }
     parts.push(blob(cr * 0.6, h * 0.14, cr * 0.6, 0, h - h * 0.14, 0, m.light, random, 1));
@@ -202,18 +221,79 @@ const TUFTS = 2600, TUFT_STEP = 7, TUFT_RADIUS = 190;
 function tuftGeometry() {
   const random = rng(31), parts = [];
   for (let i = 0; i < 7; i++) {
-    const g = new THREE.ConeGeometry(0.32, 1.5 + random() * 1.2, 3, 1, true);
-    g.translate(0, 0.9, 0); g.rotateZ((random() - 0.5) * 0.9); g.rotateY(random() * 6.3);
-    g.translate((random() - 0.5) * 1.8, 0, (random() - 0.5) * 1.8);
-    parts.push(tint(flat(g), 0xffffff, 0.35, random));
+    const h = 1.1 + random()*1.7, lean = 0.4 + random()*1.2;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([
+      -0.19,0,0, 0.19,0,0, -0.11,h*0.6,lean*0.24, 0.11,h*0.6,lean*0.24, 0,h,lean
+    ],3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute([
+      0.32,0.38,0.25, 0.32,0.38,0.25, 0.92,0.98,0.84, 0.92,0.98,0.84, 1.55,1.32,0.84
+    ],3));
+    g.setIndex([0,1,2, 2,1,3, 2,3,4]);
+    g.rotateY(i*2.4);
+    g.translate((random()-0.5)*2,0,(random()-0.5)*2);
+    parts.push(flat(g));
   }
   const merged = mergeGeometries(parts);
   for (const g of parts) g.dispose();
   return merged;
 }
 
+// Uma malha por lote, inclusive quando as sombras dinâmicas estão desligadas.
+function contactBatch(root, limit, exponent, opacity, glow = false) {
+  const n = 64, pixels = new Uint8Array(n*n*4);
+  for (let j=0; j<n; j++) for (let i=0; i<n; i++) {
+    const d = Math.abs((i+0.5)/32-1)**exponent + Math.abs((j+0.5)/32-1)**exponent;
+    const k = (j*n+i)*4;
+    if (glow) pixels.fill(255,k,k+3);
+    pixels[k+3] = Math.round(255*Math.max(0,1-d)**2);
+  }
+  const map = new THREE.DataTexture(pixels,n,n);
+  map.magFilter = map.minFilter = THREE.LinearFilter;
+  map.needsUpdate = true;
+  const material = new THREE.MeshBasicMaterial({map, transparent:true, opacity, depthWrite:false});
+  if (glow) {
+    material.color.setHex(0xffd69c);
+    material.blending = THREE.AdditiveBlending;
+    material.toneMapped = false;
+  }
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),material,limit);
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  root.add(mesh);
+  const transform = new THREE.Object3D();
+  return {
+    reset() { mesh.count = 0; },
+    add(x,z,width,length,angle) {
+      if (mesh.count >= limit) return;
+      transform.position.set(x,0.075,z);
+      transform.rotation.y = angle;
+      transform.scale.set(width,1,length);
+      transform.updateMatrix();
+      mesh.setMatrixAt(mesh.count++,transform.matrix);
+    },
+    flush() { mesh.instanceMatrix.needsUpdate = true; }
+  };
+}
+
 export function createScenery(scene) {
   const root = new THREE.Group(); scene.add(root);
+  const shade = contactBatch(root,1600,2,0.37);
+  const pools = contactBatch(root,100,2,0.15,true);
+  const cars = contactBatch(root,8,4,0.68);
+  function carShadows(player,race) {
+    cars.reset();
+    function add(car) {
+      if (car.sink > 0 || car.z > 9) return;
+      const s = 1 - Math.max(0,car.z)/10;
+      cars.add(car.x,car.y,car.spec.W*1.13*s,car.spec.L*1.01*s,-car.a-Math.PI/2);
+    }
+    add(player);
+    if (race) for (const {run} of race.rivals) {
+      if (Math.hypot(run.car.x-player.x,run.car.y-player.y)<320) add(run.car);
+    }
+    cars.flush();
+  }
   const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide });
   const lit = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false });
   const kinds = new Map();
@@ -236,7 +316,7 @@ export function createScenery(scene) {
         const dx = px - x, dz = pz - z, d = dx * dx + dz * dz;
         if (d > TUFT_RADIUS * TUFT_RADIUS || (dx * hx + dz * hz < -50 && d > 50 * 50)) continue;
         const q = trackQuery(world.track, px, pz, query);
-        if (q.i >= 0 && q.ad < world.track.w[q.i] + 7) continue;
+        if (q.i >= 0 && q.ad < world.track.w[q.i] + (theme.circuit?.city ? 16 : 7)) continue;
         if (theme.lake < 1 && lakeAt(world, px, pz, q.ad) > -0.012) continue;
         if (world.rivers.length && riverAt(world, px, pz) > -4) continue;
         const s = 0.6 + (h >>> 24) / 255 * 0.9;
@@ -273,6 +353,13 @@ export function createScenery(scene) {
       return mesh;
     });
     k = { meshes, count: 0, natural: fam !== 'voxel' && !smooth };
+    k.tower = spec?.kind === 'tower';
+    k.lamp = world.night && (name === 'floodlight' || name === 'lamp');
+    if ((k.natural && fam !== 'grass') || k.tower) {
+      meshes[0].geometry.computeBoundingBox();
+      const size = meshes[0].geometry.boundingBox.getSize(new THREE.Vector3());
+      k.footprint = Math.max(size.x,size.z)*1.32;
+    }
     kinds.set(name, k);
     return k;
   }
@@ -280,11 +367,13 @@ export function createScenery(scene) {
   function setWorld(W) {
     for (const k of kinds.values()) for (const m of k.meshes) if (m) { root.remove(m); m.geometry.dispose(); m.dispose(); }
     kinds.clear();
+    shade.reset(); cars.reset(); pools.reset();
     world = W;
   }
 
   function refresh(x, z, hx, hz) {
     if (!world) return;
+    shade.reset(); pools.reset();
     for (const k of kinds.values()) k.count = 0;
     for (const i of visibleObjects(world, x, z, RADIUS, 2600)) {
       const dx = world.ox[i] - x, dz = world.oy[i] - z;
@@ -293,14 +382,31 @@ export function createScenery(scene) {
       if (k.count >= CAPACITY) continue;
       // Pequena variação de tamanho para a vegetação não parecer carimbada.
       const s = k.natural ? 0.9 + ((i * 2654435761) >>> 24) / 255 * 0.26 : 1;
+      if (k.footprint && dx*dx + dz*dz < 300*300) {
+        const span = k.footprint*s;
+        shade.add(world.ox[i],world.oy[i],span,span,0);
+      }
       quaternion.setFromAxisAngle(up, k.natural ? i * 2.399 : -world.orot[i]);
-      matrix.compose(position.set(world.ox[i], 0, world.oy[i]), quaternion, scale.setScalar(s));
-      for (const m of k.meshes) if (m) m.setMatrixAt(k.count, matrix);
+      if (k.lamp) pools.add(world.ox[i],world.oy[i],76,76,0);
+      scale.setScalar(s);
+      if (k.tower) scale.y = 0.82 + ((i * 2246822519) >>> 24) / 255 * 0.38;
+      matrix.compose(position.set(world.ox[i], 0, world.oy[i]), quaternion, scale);
+      for (const m of k.meshes) if (m) {
+        m.setMatrixAt(k.count, matrix);
+        if (k.natural) {
+          const tone = ((i * 2246822519) >>> 24) / 255;
+          m.setColorAt(k.count, grassColour.setRGB(0.76 + tone*0.36, 0.84 + tone*0.21, 0.98 - tone*0.21));
+        }
+      }
       k.count++;
     }
-    for (const k of kinds.values()) for (const m of k.meshes) if (m) { m.count = k.count; m.instanceMatrix.needsUpdate = true; }
+    for (const k of kinds.values()) for (const m of k.meshes) if (m) {
+      m.count = k.count; m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+    shade.flush(); pools.flush();
     scatterGrass(x, z, hx, hz);
   }
 
-  return { setWorld, refresh, count: () => [...kinds.values()].reduce((a, k) => a + k.count, 0) };
+  return { setWorld, refresh, carShadows, count: () => [...kinds.values()].reduce((a, k) => a + k.count, 0) };
 }

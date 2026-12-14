@@ -19,6 +19,42 @@ vm.runInContext(sim + '\n' + career + '\n;globalThis.api={CHAMP_ORDER,champBoard
 const A = ctx.api;
 A.Save.load();
 
+// Resultados controlados, sem alterar o perfil usado pelas simulações abaixo.
+{
+  const original = JSON.stringify(A.Save.d);
+  const {gpPayout,STAGES,startNewSeason} = vm.runInContext('({gpPayout,STAGES,startNewSeason})',ctx);
+  for (const level of [0,1,2]) for (const count of A.GP_SIZES) {
+    for (let pos=1; pos<=count; pos++) assert.ok(gpPayout(pos,level,count)>gpPayout(pos+1,level,count));
+  }
+  assert.equal(gpPayout(1,1,5),1150);
+  assert.equal(gpPayout(1,2,7),1820);
+  assert.ok(startNewSeason());
+  const drive = (stage,t,mode='season') => {
+    const run = {mode, finishT:t, hits:0, resets:0, airT:0, splitT:[], rec:[], car:{spec:{id:'pikku'}}, W:{stage,track:{length:1000}}};
+    const before = A.Save.d.credits, out = A.settleRun(run);
+    assert.equal(A.settleRun(run),out);
+    assert.equal(A.Save.d.credits-before,out.pay.reduce((sum,p)=>sum+p[1],0));
+    return out;
+  };
+  const receipts=Array.from(STAGES).map(stage=>drive(stage,30));
+  assert.deepEqual(receipts.flatMap(o=>Array.from(o.pay)).filter(p=>p[0].startsWith('Temporada')).map(p=>p[1]),[12000]);
+  const repeat=drive(STAGES[0],30,'race');
+  assert.equal(repeat.credits,950);
+  assert.equal(drive(STAGES[0],29,'race').credits,1100);
+  const W=A.buildWorld(A.STAGE_BY_ID.gp3);
+  function win(elim=false) {
+    const run=A.makeRun(W,'pikku',0,'gp');
+    A.makeRace(W,run,7,2,elim);
+    Object.assign(run,{state:'done',finishT:120,t:120});
+    return A.settleRun(run).credits;
+  }
+  assert.equal(win(),3220);
+  assert.equal(win(),2020);
+  assert.equal(win(true),2320);
+  A.Save.d=JSON.parse(original); A.Save.store();
+  console.log('Premiação: pódios, bônus, temporada, repetições e saldo OK');
+}
+
 // duas batidas de frente: os carros se afastam e perdem velocidade
 {
   const a = A.makeCar('pikku', 0), b = A.makeCar('pikku', 0);
@@ -50,6 +86,10 @@ function race(stageId, count, level, skill, variant, elim) {
   }
   const resets = r.rivals.reduce((s, v) => s + v.run.resets, 0), arrived = r.rivals.filter(v => v.run.gpPlace).length;
   const out = A.settleRun(run);
+  const balance=A.Save.d.credits;
+  assert.equal(A.settleRun(run),out);
+  assert.equal(A.Save.d.credits,balance);
+  assert.equal(out.credits,out.pay.reduce((sum,p)=>sum+p[1],0));
   // os que ficaram para trás também precisam conseguir chegar
   while (!elim && r.rivals.some(v => v.run.state !== 'done') && n < 120 * 600) { A.stepRun(run, inp, A.GP_NOFX); A.gpStep(r, run, A.GP_NOFX, A.GP_NOFX); n++; }
   if (!elim) assert.ok(r.rivals.every(v => v.run.state === 'done'), stageId + ': adversário preso');
